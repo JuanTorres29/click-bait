@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { solveMatrix, solveRound } from '../src/equilibrium.ts';
+import { STEP, solveMatrix, solveRound } from '../src/equilibrium.ts';
 import { Habits } from '../src/habits.ts';
 import { HouseGuard, HouseThief } from '../src/house-player.ts';
 import { Round, thiefWins } from '../src/rules.ts';
@@ -76,6 +76,20 @@ describe('the perfect bluff', () => {
     const { open } = solveRound(10, 8000);
     expect(open[40]!.value).toBeCloseTo(0.5, 1);
     expect(open[28]!.value).toBeLessThan(0.36);
+  });
+
+  it('has a simple answer: with time for k more fakes, k/(k+2), and k/(k+1) with the half saved', () => {
+    const { open, half } = solveRound(10, 8000);
+    // A fake takes the two seconds in which the light may come, and one step more
+    const fakes = (left: number, need: number) => Math.max(0, Math.floor((left - need) / 2.25 + 1e-9));
+    open.forEach((node, i) => {
+      const k = fakes(i * STEP, 4);
+      expect(node.value).toBeCloseTo(k / (k + 2), 1);
+    });
+    half.forEach((node, i) => {
+      const k = fakes(i * STEP, 2);
+      expect(node.value).toBeCloseTo(k / (k + 1), 1);
+    });
   });
 });
 

@@ -1,0 +1,88 @@
+# Click Bait
+
+**One button. One bluff. Ten seconds.**
+
+The thief holds the button to crack a safe and lets go to pose as a statue. Every time a hand touches the dial it goes *click*, and that is all the guard ever learns. The guard can switch the light on once. Hands on the safe: the guard wins. A statue: the guard is fired.
+
+So a click may be the heist, or it may be bait.
+
+| The guard's screen | The crowd's screen, in the same second |
+| --- | --- |
+| ![A guard in a lit hallway next to a gallery in complete darkness with the word CLICK over it](docs/guard.png) | ![The same moment for the crowd: the thief is already posing as a statue, and a graph gives him a 33% chance of getting away](docs/crowd.png) |
+
+## Play it
+
+The whole game is one file of 170 KB. It opens with a double click, from a USB stick, with no server, no network and nothing to install.
+
+| | |
+| --- | --- |
+| Solo | You against the house, and you swap roles every round. Space, any gamepad button, a touch or an arcade button wired as a key. The third lost round ends the run. |
+| Two players | One keyboard (A and L), two gamepads or two halves of a touch screen. The first to win three rounds. |
+
+English and Spanish.
+
+## Made for a booth
+
+- **Nobody needs a tutorial.** The first screen plays by itself, with captions, for whoever walks by. Each role is explained once, in two lines.
+- **The queue moves.** A round never lasts more than ten seconds. A solo run takes about a minute and can never pass three.
+- **The crowd plays too.** A second monitor shows what the guard cannot see: the thief in the dark, the odds of getting away second by second and tonight's best runs. It is another window of the same file, so it works without Wi-Fi. With two monitors it opens on the other one.
+- **It resets itself.** If somebody walks away in the middle of a run, the house asks "Still there?", waits twelve seconds, writes down what they made and goes back to the first screen.
+- **No names to type, moderate or store.** Every run gets a burglar's alias: Velvet Fox, Midnight Pelican.
+- **Your logo is part of the museum.** Drop a file on the game and it hangs in the golden frame. It never leaves the computer.
+- **It lasts all day.** `npm run marathon` puts visitors who press the button at random in front of it, on a fast clock and with both screens open. [After three hours](docs/marathon.txt), 199 runs and 14 people who left in the middle, it used the same 4.8 MB as after the first half hour, and the game's own work still took a tenth of a millisecond per frame.
+
+Everything the staff needs is in one panel, *Booth setup*: the crowd's screen, full screen, the logo and tonight's board.
+
+## The skill
+
+It is the mind game of a fake defuse. One side makes a noise that costs nothing. The other side has one chance to act on it, and acting on a fake is as bad as sleeping through a real one. Here it takes ten seconds and you play both sides.
+
+At the end of a run the house tells you how it read you: how often you stay on the safe after a click, how often you jump at one, what the perfect bluff would do in those same spots, and which of the two habits is costing you rounds.
+
+The house starts from the perfect bluff and leans towards whatever beats *you*. It does not cheat: it receives a [`PublicView`](src/rules.ts) with the clock and the sounds, the same things a person gets.
+
+## The perfect bluff
+
+Between two sounds nothing public happens, so a round is a chain of small matrix games, one for each click. [`equilibrium.ts`](src/equilibrium.ts) solves them from the end of the clock to the start.
+
+The answer turned out to be simpler than the road to it. If there is still time for *k* more fakes, the thief gets away *k* / (*k* + 2) of the time, and *k* / (*k* + 1) once half of the safe is open.
+
+| Time left | Safe closed | Half open |
+| --- | --- | --- |
+| 8.75 s or more | 1/2 | 3/4 |
+| 6.5 to 8.25 s | 1/3 | 2/3 |
+| 4.25 to 6 s | 0 | 1/2 |
+| 4 s or less | 0 | 0 |
+
+Ten seconds leave room for two fakes, which makes a fair round. That is why the clock says ten.
+
+The number on the crowd's screen is this same solution, read with the thief's hands in sight. It is honest: `npm run odds` stops 60,000 rounds at a random moment and compares. When the screen says 65%, the thief gets away 63% of the time.
+
+## How it is built
+
+TypeScript, a canvas and the Web Audio API. No engine, no image files and no recordings: the museum is drawn and every sound is made by code. During a round only the safe is sharp and bright; the clock and the heartbeat stay low, so that nobody takes them for a click in a noisy hall.
+
+| File | What it does |
+| --- | --- |
+| [`rules.ts`](src/rules.ts) | One round, with nothing about screens or sounds in it |
+| [`equilibrium.ts`](src/equilibrium.ts) | The perfect bluff |
+| [`house.ts`](src/house.ts), [`habits.ts`](src/habits.ts) | The house: what it notices about you and how it uses it |
+| [`chance.ts`](src/chance.ts), [`odds.ts`](src/odds.ts) | Who is winning, for the crowd |
+| [`stage.ts`](src/stage.ts), [`art.ts`](src/art.ts), [`puppet.ts`](src/puppet.ts) | The picture. It only watches the round, so the same code draws the player's screen, the first screen and the crowd's |
+| [`crowd.ts`](src/crowd.ts) | The second window |
+| [`session.ts`](src/session.ts), [`board.ts`](src/board.ts) | Runs, duels and tonight's board |
+| [`main.ts`](src/main.ts) | The booth: menus, rounds and results |
+
+```
+npm install
+npm run dev        # play while you change it
+npm test           # the rules, the house, the odds and the board
+npm run build      # dist/index.html, the one file
+npm run marathon   # hours at the booth in a few minutes
+npm run solve      # solve the perfect bluff again
+npm run odds       # is the crowd's number honest?
+```
+
+## Licence
+
+[MIT](LICENSE). The two typefaces, Shrikhand and Barlow Condensed, are under the [SIL Open Font License](src/fonts).

@@ -448,7 +448,9 @@ export class Stage {
       if (n.age > 0.95) continue;
       c.globalAlpha = Math.min(1, (0.95 - n.age) / 0.25);
       const color = n.big ? COLOR.green : COLOR.gold;
-      shout(c, n.text, side(1112), (this.tags ? 322 : 292) - n.age * 16, n.big ? 118 : 104, color, Math.min(1, n.age / 0.16), 760, -0.07);
+      // In the middle of the dark, or over the safe when there is a thief to see
+      const x = this.eyes === 'guard' ? 1112 : 1278;
+      shout(c, n.text, side(x), (this.tags ? 322 : 292) - n.age * 16, n.big ? 118 : 104, color, Math.min(1, n.age / 0.16), 520, -0.07);
       c.globalAlpha = 1;
     }
     this.noises = this.noises.filter((n) => n.age <= 0.95);

@@ -1,4 +1,8 @@
-/** Every sound of the game, made on the spot. No recordings, so nothing to license. */
+/**
+ * Every sound of the game, made on the spot. No recordings, so nothing to license.
+ * During a round only the safe is sharp and bright: the clock and the heart stay low and soft,
+ * so that nobody takes them for a click in a noisy hall.
+ */
 
 interface Tone {
   freq: number;
@@ -60,7 +64,13 @@ export class Sound {
       this.ctx = new Context();
       this.master = this.ctx.createGain();
       this.master.gain.value = this.on ? 0.9 : 0;
+      // Only a safety net for two loud things at once: it must not push the click down
       const limit = this.ctx.createDynamicsCompressor();
+      limit.threshold.value = -7;
+      limit.knee.value = 5;
+      limit.ratio.value = 14;
+      limit.attack.value = 0.002;
+      limit.release.value = 0.1;
       this.master.connect(limit).connect(this.ctx.destination);
       const rate = this.ctx.sampleRate;
       this.noise = this.ctx.createBuffer(1, rate, rate);
@@ -124,9 +134,11 @@ export class Sound {
   /* ------------------------------------------------------------ the round */
 
   click(): void {
-    this.hiss({ freq: 3300, q: 1.1, dur: 0.022, gain: 1, echo: 0.55 });
-    this.tone({ freq: 2100, to: 850, dur: 0.035, gain: 0.32, type: 'square', echo: 0.4 });
-    this.tone({ freq: 250, to: 160, dur: 0.05, gain: 0.5, echo: 0.3 });
+    this.hiss({ freq: 3100, q: 0.9, dur: 0.034, gain: 1.5, echo: 0.6 });
+    this.tone({ freq: 2100, to: 850, dur: 0.045, gain: 0.42, type: 'square', echo: 0.5 });
+    this.tone({ freq: 250, to: 160, dur: 0.05, gain: 0.45, echo: 0.3 });
+    // The catch falls back a moment later, as in a real lock
+    this.hiss({ freq: 2300, q: 1.4, dur: 0.018, gain: 0.7, at: 0.055, echo: 0.5 });
   }
 
   clunk(): void {
@@ -141,12 +153,13 @@ export class Sound {
   }
 
   tick(last: boolean): void {
-    this.hiss({ freq: last ? 2100 : 1500, q: 9, dur: 0.02, gain: last ? 0.85 : 0.4 });
+    if (last) this.tone({ freq: 523, dur: 0.16, gain: 0.17, attack: 0.012, echo: 0.2 });
+    else this.tone({ freq: 392, dur: 0.06, gain: 0.07, attack: 0.012 });
   }
 
   heart(strength: number): void {
-    this.tone({ freq: 66, to: 44, dur: 0.12, gain: 0.55 * strength });
-    this.tone({ freq: 60, to: 40, dur: 0.14, gain: 0.4 * strength, at: 0.17 });
+    this.tone({ freq: 66, to: 44, dur: 0.12, gain: 0.34 * strength });
+    this.tone({ freq: 60, to: 40, dur: 0.14, gain: 0.25 * strength, at: 0.17 });
   }
 
   lamp(): void {
@@ -156,15 +169,17 @@ export class Sound {
   }
 
   busted(): void {
-    for (let i = 0; i < 14; i++) this.tone({ freq: i % 2 ? 1174 : 932, dur: 0.075, gain: 0.13, type: 'square', at: 0.12 + i * 0.08, lowpass: 3600 });
-    for (const f of [220, 261.6, 329.6, 392]) this.tone({ freq: f, dur: 0.42, gain: 0.11, type: 'sawtooth', lowpass: 1900, attack: 0.02, echo: 0.3 });
+    this.thump(0.7);
+    for (let i = 0; i < 14; i++) this.tone({ freq: i % 2 ? 1174 : 932, dur: 0.075, gain: 0.19, type: 'square', at: 0.12 + i * 0.08, lowpass: 3600 });
+    for (const f of [220, 261.6, 329.6, 392]) this.tone({ freq: f, dur: 0.46, gain: 0.15, type: 'sawtooth', lowpass: 1900, attack: 0.02, echo: 0.3 });
   }
 
   baited(): void {
+    this.thump(0.5);
     // A muted trombone, feeling sorry for the guard
     const notes: readonly (readonly [number, number, number])[] = [[311, 0.05, 0.24], [293, 0.33, 0.24], [277, 0.61, 0.24], [262, 0.89, 0.85]];
     for (const [f, at, dur] of notes) {
-      this.tone({ freq: f, to: dur > 0.5 ? f * 0.93 : f * 0.985, dur, gain: 0.24, type: 'sawtooth', at, lowpass: 1050, attack: 0.05, echo: 0.3 });
+      this.tone({ freq: f, to: dur > 0.5 ? f * 0.93 : f * 0.985, dur, gain: 0.3, type: 'sawtooth', at, lowpass: 1050, attack: 0.05, echo: 0.3 });
       this.tone({ freq: f * 2, to: dur > 0.5 ? f * 1.86 : f * 1.97, dur, gain: 0.05, type: 'triangle', at, attack: 0.05 });
     }
   }
@@ -175,6 +190,11 @@ export class Sound {
     this.hiss({ freq: 3400, q: 1, dur: 0.05, gain: 0.6, at: 0.3 });
     for (const f of [2093, 2637, 3136]) this.tone({ freq: f, dur: 0.9, gain: 0.09, at: 0.34, echo: 0.5 });
     for (let i = 0; i < 16; i++) this.tone({ freq: 2300 + Math.random() * 2300, dur: 0.12, gain: 0.05, at: 0.45 + Math.random() * 1.1, echo: 0.3 });
+  }
+
+  /** All the lamps of the gallery at once. */
+  private thump(gain: number): void {
+    this.tone({ freq: 120, to: 46, dur: 0.2, gain, echo: 0.3 });
   }
 
   late(): void {
