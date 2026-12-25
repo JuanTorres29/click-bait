@@ -63,7 +63,7 @@ export function sky(c: Ctx, top: number, left: number, right: number): void {
     }
   }
   c.globalAlpha = 1;
-  // Neighbours, for very wide screens
+  // Neighbors, for very wide screens
   for (const side of [-1, 1]) {
     for (let i = 0; i < 9; i++) {
       const w = 70 + next() * 70;

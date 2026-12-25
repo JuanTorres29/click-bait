@@ -95,6 +95,6 @@ npm run tricks     # can a trick beat the house?
 npm run odds       # is the crowd's number honest?
 ```
 
-## Licence
+## License
 
 [MIT](LICENSE). The two typefaces, Shrikhand and Barlow Condensed, are under the [SIL Open Font License](src/fonts).
