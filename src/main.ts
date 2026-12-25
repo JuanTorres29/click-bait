@@ -36,7 +36,7 @@ class Booth {
   private readonly board = new Board(this.shelf);
   private readonly crowd = new CrowdLink();
   private readonly setup: Setup;
-  /** Who is playing, and when that run was written on the board. */
+  /** Who is playing, and when that run was written on the board: its line stays marked until somebody else starts. */
   private alias = 0;
   private playedAt = 0;
   private serial = 0;
@@ -145,6 +145,7 @@ class Booth {
     this.input.active = !menu;
     if (menu) this.input.clear();
     this.stage.ruler = screen !== 'title';
+    this.stage.listed = screen === 'title';
     flag('shout', false);
   }
 
@@ -158,7 +159,6 @@ class Booth {
     this.stage.tags = null;
     this.stage.eyes = 'crowd';
     this.watch(this.demo.start());
-    this.playedAt = 0;
     this.wanted();
     this.show('title');
   }
@@ -228,6 +228,7 @@ class Booth {
   private startDuel(): void {
     this.solo = null;
     this.duel = new Duel();
+    this.playedAt = 0;
     this.explained.clear();
     this.input.players = 2;
     flag('duel', true);

@@ -61,6 +61,8 @@ export class Stage {
   still = false;
   /** Names over each side of the picture. */
   tags: { guard: string; thief: string } | null = null;
+  /** The first screen has the list of the most wanted on the left, so the big word moves to the right. */
+  listed = false;
 
   private poster: Poster | null = null;
   private readonly c: Ctx;
@@ -459,15 +461,16 @@ export class Stage {
     if (!r?.outcome || this.after < 0.12) return;
     const k = Math.min(1, (this.after - 0.12) / 0.28);
     const color = { busted: COLOR.red, late: COLOR.red, baited: COLOR.gold, cleaned: COLOR.green }[r.outcome];
-    const { w } = this.view;
-    const cx = this.left + w / 2;
+    const { w, h } = this.view;
+    const from = this.listed && w > h ? 0.34 : 0;
+    const cx = this.left + (w * (1 + from)) / 2;
     c.save();
     c.beginPath();
     c.rect(0, CEILING, W, FLOOR - 106);
     c.clip();
     if (!this.still) rays(c, cx, SHOUT_Y, 900 * k, this.after * 0.14, 'rgba(255,240,200,.055)');
     c.restore();
-    shout(c, this.words.outcome[r.outcome], cx, SHOUT_Y, 176, color, k, w * 0.86, -0.045);
+    shout(c, this.words.outcome[r.outcome], cx, SHOUT_Y, 176, color, k, w * (1 - from) * 0.86, -0.045);
   }
 
   private nameTags(side: (x: number) => number): void {
