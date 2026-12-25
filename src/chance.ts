@@ -4,7 +4,7 @@
  */
 import { SOONEST, STEP } from './equilibrium.ts';
 import { nodeAt } from './house.ts';
-import { type Outcome, RULES, type RoundEvent, thiefWins } from './rules.ts';
+import { type Outcome, RULES, type RoundEvent, inTime, thiefWins } from './rules.ts';
 
 export interface Seen {
   t: number;
@@ -20,6 +20,7 @@ export function chance(r: Seen): number {
   if (!sound) return nodeAt(RULES.clock - r.t, false).value;
 
   const left = RULES.clock - sound.t;
+  if (!inTime(left, halfSaved)) return 0;
   const since = r.t - sound.t;
   const { light } = nodeAt(left, halfSaved);
   /** Chance of a light more than `from` and less than `to` seconds after the sound. */
@@ -30,11 +31,10 @@ export function chance(r: Seen): number {
 
   if (r.holding) return (1 - soon(Number.POSITIVE_INFINITY)) * (halfSaved ? 1 : nodeAt(left - RULES.half, true).value);
 
-  // On the pedestal: go back at the best moment that is left, or stay there and hope for the light
+  // On the pedestal: go back now or at the best moment that is left, or stay there and hope for the light
   let best = soon(Number.POSITIVE_INFINITY);
   const last = left - (halfSaved ? RULES.half : RULES.crack);
-  for (let next = SOONEST * STEP; next <= last; next += STEP) {
-    if (next <= since) continue;
+  for (let next = Math.max(since, SOONEST * STEP); next <= last; next = (Math.floor(next / STEP + 1e-9) + 1) * STEP) {
     const bait = soon(next);
     best = Math.max(best, bait + (1 - bait) * nodeAt(left - next, halfSaved).value);
   }

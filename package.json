@@ -11,6 +11,7 @@
     "test": "vitest run",
     "solve": "node scripts/solve.ts",
     "odds": "node scripts/odds.ts",
+    "tricks": "node scripts/tricks.ts",
     "marathon": "node scripts/marathon.ts"
   },
   "devDependencies": {

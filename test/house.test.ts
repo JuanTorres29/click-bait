@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { STEP, solveMatrix, solveRound } from '../src/equilibrium.ts';
 import { Habits } from '../src/habits.ts';
 import { HouseGuard, HouseThief } from '../src/house-player.ts';
-import { Round, thiefWins } from '../src/rules.ts';
+import { nodeAt } from '../src/house.ts';
+import { Round, holds, thiefWins } from '../src/rules.ts';
 
 /** A small repeatable random generator, so a failing test fails every time. */
 function seeded(seed: number): () => number {
@@ -44,6 +45,8 @@ function thiefRate(n: number, make: (habits: Habits, random: () => number) => [P
   return wins / n;
 }
 
+const perfectValue = (left: number, halfSaved: boolean) => nodeAt(left, halfSaved).value;
+
 /** Someone who always goes straight for it. */
 const greedy = (): Player => ({ act: (r) => r.press() });
 /** Someone who always fakes the first click and always means the second. */
@@ -57,6 +60,20 @@ const oneFake = (): Player => {
     },
   };
 };
+/** Someone who waits until nobody can open the safe any more, and then taps the dial. */
+const tooLate = (): Player => ({
+  act(r) {
+    if (r.holding) r.release();
+    else if (r.t >= 6.2 && r.view.clicks === 0) r.press();
+  },
+});
+/** Someone who clicks at the last useful moment, lets go at the clunk and stays on the pedestal. */
+const afterTheClunk = (): Player => ({
+  act(r) {
+    if (r.view.halfSaved) r.release();
+    else if (r.t >= 5.9) r.press();
+  },
+});
 /** Someone who switches the light on at the first click, every time. */
 const nervous = (): Player => ({
   act(r) {
@@ -72,32 +89,56 @@ describe('the perfect bluff', () => {
     expect(row[0]).toBeCloseTo(0.5, 1);
   });
 
-  it('makes ten seconds a fair round, and shorter clocks unfair', () => {
-    const { open } = solveRound(10, 8000);
-    expect(open[40]!.value).toBeCloseTo(0.5, 1);
-    expect(open[28]!.value).toBeLessThan(0.36);
+  it('lets the thief get away three times out of five, which is why the roles are swapped', () => {
+    expect(solveRound(10, 8000).open[40]!.value).toBeCloseTo(0.6, 1);
   });
 
-  it('has a simple answer: with time for k more fakes, k/(k+2), and k/(k+1) with the half saved', () => {
+  it('has a simple answer: with time for k more fakes, (k+1)/(k+3), and (k+1)/(k+2) with the half saved', () => {
     const { open, half } = solveRound(10, 8000);
     // A fake takes the two seconds in which the light may come, and one step more
-    const fakes = (left: number, need: number) => Math.max(0, Math.floor((left - need) / 2.25 + 1e-9));
+    const fakes = (left: number, need: number) => Math.floor((left - need) / 2.25 + 1e-9);
     open.forEach((node, i) => {
       const k = fakes(i * STEP, 4);
-      expect(node.value).toBeCloseTo(k / (k + 2), 1);
+      expect(node.value).toBeCloseTo(k < 0 ? 0 : (k + 1) / (k + 3), 1);
     });
     half.forEach((node, i) => {
       const k = fakes(i * STEP, 2);
-      expect(node.value).toBeCloseTo(k / (k + 1), 1);
+      expect(node.value).toBeCloseTo(k < 0 ? 0 : (k + 1) / (k + 2), 1);
     });
+  });
+
+  it('is what the house plays with: the saved solution is the one that comes out today', () => {
+    const { open, half } = solveRound(10, 8000);
+    open.forEach((node, i) => expect(perfectValue(i * STEP, false)).toBeCloseTo(node.value, 1));
+    half.forEach((node, i) => expect(perfectValue(i * STEP, true)).toBeCloseTo(node.value, 1));
   });
 });
 
 describe('the house', () => {
-  it('is even against itself', () => {
+  it('gets the three out of five against itself', () => {
     const rate = thiefRate(4000, (h, r) => [new HouseThief(h, r), new HouseGuard(h, r)], null);
-    expect(rate).toBeGreaterThan(0.44);
-    expect(rate).toBeLessThan(0.56);
+    expect(rate).toBeGreaterThan(0.54);
+    expect(rate).toBeLessThan(0.64);
+  });
+
+  it('counts the seconds: a click with no time left to open the safe never gets a light', () => {
+    const rate = thiefRate(300, (h, r) => [tooLate(), new HouseGuard(h, r)], null);
+    expect(rate).toBe(0);
+  });
+
+  it('is not an easy prey for someone who lets go at the clunk, and learns it', () => {
+    const fresh = thiefRate(3000, (_, r) => [afterTheClunk(), new HouseGuard(new Habits(), r)], null);
+    expect(fresh).toBeLessThan(0.4);
+    expect(thiefRate(300, (h, r) => [afterTheClunk(), new HouseGuard(h, r)], 'thief')).toBeLessThan(0.15);
+  });
+
+  it('as the thief, never goes for a safe that it has no time to open', () => {
+    const random = seeded(3);
+    for (let i = 0; i < 2000; i++) {
+      const round = play(new HouseThief(new Habits(), random), { act: () => undefined });
+      // With nobody looking, only a last quick tap can be cut by the end of the clock
+      if (round.outcome === 'late') expect(holds(round.events).every((h) => h.end !== 'end' || h.to - h.from < 0.25)).toBe(true);
+    }
   });
 
   it('learns to catch someone who always goes straight for it', () => {

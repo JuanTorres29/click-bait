@@ -1,5 +1,5 @@
 /** What the house has noticed about the person playing. */
-import { type RoundEvent, holds } from './rules.ts';
+import { RULES, type RoundEvent, holds, inTime } from './rules.ts';
 
 /** The three moments a player treats differently. */
 export type Moment = 'first' | 'later' | 'half';
@@ -31,7 +31,8 @@ export class Habits {
       const caughtEarly = h.end === 'end' && h.to - h.from < REAL_HOLD;
       const stayed = h.to - h.from >= REAL_HOLD || h.end === 'clunk';
       // Someone caught in the first instants may have been about to let go: that says nothing.
-      if (caughtEarly) return;
+      // And with no time left there is nothing to choose.
+      if (caughtEarly || !inTime(RULES.clock - h.from, h.halfSaved)) return;
       const tally = this.stays[momentOf(i === 0, h.halfSaved)];
       if (stayed) tally.yes++;
       else tally.no++;
@@ -45,6 +46,7 @@ export class Habits {
     const flash = events.find((e) => e.kind === 'switch');
     sounds.forEach((s, i) => {
       if (s.kind === 'clunk') saved = true;
+      if (!inTime(RULES.clock - s.t, saved)) return;
       const next = sounds[i + 1]?.t ?? Number.POSITIVE_INFINITY;
       const lit = flash !== undefined && flash.t >= s.t && flash.t < next;
       const tally = this.lights[momentOf(first, saved)];

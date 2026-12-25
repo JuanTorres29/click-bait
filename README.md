@@ -8,7 +8,7 @@ So a click may be the heist, or it may be bait.
 
 | The guard's screen | The crowd's screen, in the same second |
 | --- | --- |
-| ![A guard in a lit hallway next to a gallery in complete darkness with the word CLICK over it](docs/guard.png) | ![The same moment for the crowd: the thief is already posing as a statue, and a graph gives him a 33% chance of getting away](docs/crowd.png) |
+| ![A guard in a lit hallway next to a gallery in complete darkness with the word CLICK over it](docs/guard.png) | ![The same moment for the crowd: the thief is already posing as a statue, and a graph gives him a 50% chance of getting away](docs/crowd.png) |
 
 ## Play it
 
@@ -29,7 +29,7 @@ English and Spanish.
 - **It resets itself.** If somebody walks away in the middle of a run, the house asks "Still there?", waits twelve seconds, writes down what they made and goes back to the first screen.
 - **No names to type, moderate or store.** Every run gets a burglar's alias: Velvet Fox, Midnight Pelican.
 - **Your logo is part of the museum.** Drop a file on the game and it hangs in the golden frame. It never leaves the computer.
-- **It lasts all day.** `npm run marathon` puts visitors who press the button at random in front of it, on a fast clock and with both screens open. [After three hours](docs/marathon.txt), 199 runs and 14 people who left in the middle, it used the same 4.8 MB as after the first half hour, and the game's own work still took a tenth of a millisecond per frame.
+- **It lasts all day.** `npm run marathon` puts visitors who press the button at random in front of it, on a fast clock and with both screens open. [After three hours](docs/marathon.txt), 203 runs and 17 people who left in the middle, it used 4.8 MB, against 4.7 after the first half hour, and the game's own work never averaged more than a quarter of a millisecond per frame.
 
 Everything the staff needs is in one panel, *Booth setup*: the crowd's screen, full screen, the logo and tonight's board.
 
@@ -45,18 +45,29 @@ The house starts from the perfect bluff and leans towards whatever beats *you*. 
 
 Between two sounds nothing public happens, so a round is a chain of small matrix games, one for each click. [`equilibrium.ts`](src/equilibrium.ts) solves them from the end of the clock to the start.
 
-The answer turned out to be simpler than the road to it. If there is still time for *k* more fakes, the thief gets away *k* / (*k* + 2) of the time, and *k* / (*k* + 1) once half of the safe is open.
+The answer turned out to be simpler than the road to it. If there is still time for *k* more fakes, the thief gets away (*k* + 1) / (*k* + 3) of the time, and (*k* + 1) / (*k* + 2) once half of the safe is open. A fake takes 2.25 seconds: the two in which the light may come, and one step.
 
-| Time left | Safe closed | Half open |
+| Fakes that still fit | Safe closed | Half open |
 | --- | --- | --- |
-| 8.75 s or more | 1/2 | 3/4 |
-| 6.5 to 8.25 s | 1/3 | 2/3 |
-| 4.25 to 6 s | 0 | 1/2 |
-| 4 s or less | 0 | 0 |
+| 3 | | 4/5 |
+| 2 | 3/5 | 3/4 |
+| 1 | 1/2 | 2/3 |
+| None | 1/3 | 1/2 |
+| No time left to open it | 0 | 0 |
 
-Ten seconds leave room for two fakes, which makes a fair round. That is why the clock says ten.
+Ten seconds leave room for two, so the perfect thief gets away three times out of five. That is why you swap roles every round.
 
-The number on the crowd's screen is this same solution, read with the thief's hands in sight. It is honest: `npm run odds` stops 60,000 rounds at a random moment and compares. When the screen says 65%, the thief gets away 63% of the time.
+Nobody does better than that with a trick, and the house learns the trick. `npm run tricks` plays each of these against it:
+
+| Somebody who always | Wins the first round | Wins over a whole run |
+| --- | --- | --- |
+| goes straight for the safe | 60% | 31% |
+| fakes the first click and means the second | 60% | 39% |
+| taps when there is no time left to open it | 0% | 0% |
+| jumps at the first click, as the guard | 39% | 23% |
+| never dares to look, as the guard | 41% | 16% |
+
+The number on the crowd's screen is this same solution, read with the thief's hands in sight. It is honest: `npm run odds` stops 60,000 rounds at a random moment and compares. When the screen says 62%, the thief gets away 61% of the time.
 
 ## How it is built
 
@@ -80,6 +91,7 @@ npm test           # the rules, the house, the odds and the board
 npm run build      # dist/index.html, the one file
 npm run marathon   # hours at the booth in a few minutes
 npm run solve      # solve the perfect bluff again
+npm run tricks     # can a trick beat the house?
 npm run odds       # is the crowd's number honest?
 ```
 

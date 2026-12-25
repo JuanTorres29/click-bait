@@ -16,8 +16,8 @@ function dice(seed: number): () => number {
 }
 
 describe('the chance the crowd sees', () => {
-  it('starts even', () => {
-    expect(chance(new Round())).toBeCloseTo(0.5, 1);
+  it('starts at three out of five', () => {
+    expect(chance(new Round())).toBeCloseTo(0.6, 1);
   });
 
   it('goes up while the guard lets a real hold go on', () => {
@@ -45,6 +45,15 @@ describe('the chance the crowd sees', () => {
     r.release(1.1);
     r.advance(8.5);
     expect(chance(r)).toBe(0);
+    r.press();
+    expect(chance(r)).toBe(0);
+  });
+
+  it('is zero for the second half too, when the clunk comes too late', () => {
+    const r = new Round();
+    r.press(6.5);
+    r.advance(8.6);
+    expect([r.view.halfSaved, chance(r)]).toEqual([true, 0]);
   });
 
   it('ends in all or nothing', () => {

@@ -20,9 +20,12 @@ export interface Node {
   value: number;
   /** Thief: chance of holding through. Otherwise it is a fake. */
   hold: number;
-  /** Thief: after a fake, how likely each delay to the next click is, from SOONEST steps on. */
+  /**
+   * Thief: after a fake, how likely each delay to the next click is, from SOONEST steps on.
+   * What is missing to 1 is staying on the pedestal for good, hoping for the light.
+   */
   again: number[];
-  /** Guard: chance of switching the light on 0.5, 0.75, ... 2 seconds after the sound. */
+  /** Guard: chance of switching the light on 0.5, 0.75, ... 2 seconds after the sound. Empty: just wait. */
   light: number[];
 }
 
@@ -33,7 +36,8 @@ export interface Equilibrium {
   half: Node[];
 }
 
-const LOST: Node = { value: 0, hold: 1, again: [], light: [1] };
+/** No time left to finish: a click can only be bait, and the guard who counts lets it go by. */
+const LOST: Node = { value: 0, hold: 0, again: [], light: [] };
 
 export function solveRound(clock: number = RULES.clock, iterations = 20000): Equilibrium {
   const open: Node[] = [];
@@ -50,10 +54,11 @@ function solveNode(n: number, need: number, later: Node[], through: number, iter
   for (let s = SOONEST; s <= n - need; s++) delays.push(s);
   const lights: number[] = [];
   for (let w = SOONEST; w <= HALF_STEPS; w++) lights.push(w);
-  // Rows: hold, then every delay. Columns: every moment for the light, then wait for the next sound.
+  // Rows: hold, every delay, never go back. Columns: every moment for the light, then wait for the next sound.
   const pay = [
     [...lights.map(() => 0), through],
     ...delays.map((s) => [...lights.map((w) => (w < s ? 1 : later[n - s]!.value)), later[n - s]!.value]),
+    [...lights.map(() => 1), 0],
   ];
   const { row, col, value } = solveMatrix(pay, iterations);
   const fakes = row.slice(1);
@@ -61,7 +66,7 @@ function solveNode(n: number, need: number, later: Node[], through: number, iter
   return {
     value,
     hold: row[0]!,
-    again: fakes.map((p) => (total > 0 ? p / total : 0)),
+    again: fakes.slice(0, -1).map((p) => (total > 0 ? p / total : 0)),
     light: col.slice(0, -1),
   };
 }

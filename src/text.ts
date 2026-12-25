@@ -25,6 +25,8 @@ export interface Words {
   outcome: Record<Outcome, string>;
   why: Record<Side, Record<Outcome, string>>;
   read: Record<Side, (percent: number) => string>;
+  /** The last click came when nobody could open the safe any more. */
+  tooLate: string;
   over: string;
   made: (alias: string) => string;
   /** Place in tonight's board, and what was missing to be the first. */
@@ -124,6 +126,7 @@ export const TEXT: Record<Lang, Words> = {
       thief: (p) => `The guard was ${p}% sure you were still at the safe.`,
       guard: (p) => `The thief was ${p}% sure you would switch the light on.`,
     },
+    tooLate: 'No time left to open the safe: that click could only be bait.',
     over: 'The night is over',
     made: (alias) => `${alias} got away with`,
     place: (n, missing) => (n === 1 ? "Number one on tonight's most wanted list!" : `Number ${n} tonight. You were ${missing} short of the top`),
@@ -248,6 +251,7 @@ export const TEXT: Record<Lang, Words> = {
       thief: (p) => `El guardia estaba ${p} % seguro de que seguías en la caja.`,
       guard: (p) => `El ladrón estaba ${p} % seguro de que ibas a prender la luz.`,
     },
+    tooLate: 'Ya no daba tiempo de abrir la caja: ese clic solo podía ser un engaño.',
     over: 'Se acabó la noche',
     made: (alias) => `${alias} se voló con`,
     place: (n, missing) => (n === 1 ? '¡Número uno entre los más buscados de hoy!' : `Puesto ${n} de hoy. Te faltaron ${missing} para ser el primero`),

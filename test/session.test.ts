@@ -73,7 +73,14 @@ describe('how the house reads a player', () => {
     expect(reading(p(35, 35), p(95, 30))).toBe('jumpy');
     expect(reading(p(35, 35), p(0, 30))).toBe('sleepy');
     expect(reading(p(40, 35), p(25, 30))).toBe('poker');
-    expect(reading(p(100, 35, 1), p(100, 30, 2))).toBe('unknown');
+    expect(reading(p(100, 35, 1), p(100, 30, 1))).toBe('unknown');
+  });
+
+  it('does not wait for a long run to notice something, nor calls it a poker face too soon', () => {
+    const p = (yours: number, perfect: number, seen: number) => ({ yours, perfect, seen });
+    expect(reading(p(100, 30, 2), p(33, 22, 3))).toBe('greedy');
+    expect(reading(p(33, 30, 3), p(0, 22, 1))).toBe('unknown');
+    expect(reading(p(33, 30, 3), p(20, 22, 5))).toBe('poker');
   });
 
   it('gives percentages, also with nothing to count', () => {

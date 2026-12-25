@@ -53,13 +53,17 @@ export function percent(choices: readonly Choice[]): Percent {
   return { yours: part((c) => Number(c.did)), perfect: part((c) => c.perfect), seen: choices.length };
 }
 
-/** The most useful thing to tell a player: the habit that is furthest from the perfect bluff. */
+/**
+ * The most useful thing to tell a player: the habit that is furthest from the perfect bluff.
+ * With few clicks a difference counts for less, because two in a row can be luck.
+ */
 export function reading(stay: Percent, light: Percent): Reading {
-  const enough = 3;
-  const a = stay.seen >= enough ? stay.yours - stay.perfect : 0;
-  const b = light.seen >= enough ? light.yours - light.perfect : 0;
-  if (stay.seen < enough && light.seen < enough) return 'unknown';
-  if (Math.max(Math.abs(a), Math.abs(b)) < 15) return 'poker';
+  const seen = stay.seen + light.seen;
+  const far = (p: Percent) => ((p.yours - p.perfect) * p.seen) / (p.seen + 2);
+  const a = far(stay);
+  const b = far(light);
+  if (seen < 3) return 'unknown';
+  if (Math.max(Math.abs(a), Math.abs(b)) < 14) return seen < 6 ? 'unknown' : 'poker';
   if (Math.abs(a) >= Math.abs(b)) return a > 0 ? 'greedy' : 'faker';
   return b > 0 ? 'jumpy' : 'sleepy';
 }

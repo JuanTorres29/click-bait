@@ -6,7 +6,7 @@ import { CrowdLink, CrowdScreen, type Picture, type Row, fillBoard } from './cro
 import { Demo } from './demo.ts';
 import { HouseGuard, HouseThief } from './house-player.ts';
 import { Input } from './input.ts';
-import { RULES, Round, type RoundEvent } from './rules.ts';
+import { RULES, Round, type RoundEvent, inTime } from './rules.ts';
 import { Duel, type Percent, RUN, type Seat, Solo, percent, reading } from './session.ts';
 import { Setup } from './setup.ts';
 import { Sound } from './sound.ts';
@@ -420,7 +420,9 @@ class Booth {
       const read = this.house?.plan?.read;
       const prize = this.solo.record(this.round);
       write('message-main', w.why[role][outcome] + (prize > 0 ? ` +${money(prize, w.lang)}` : ''));
-      write('message-more', read === undefined ? '' : w.read[role](Math.round(read * 100)));
+      const { lastSound, halfSaved } = this.round.view;
+      const tooLate = lastSound !== null && !inTime(RULES.clock - lastSound, halfSaved);
+      write('message-more', tooLate ? w.tooLate : read === undefined ? '' : w.read[role](Math.round(read * 100)));
     } else {
       this.lastPoint = this.duel!.record(outcome);
       write('message-main', w.point(w.player(this.lastPoint + 1)));

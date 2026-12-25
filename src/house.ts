@@ -5,7 +5,7 @@
 import table from './equilibrium.json' with { type: 'json' };
 import { type Node, SOONEST, STEP } from './equilibrium.ts';
 import { type Habits, belief, momentOf, trust } from './habits.ts';
-import { type PublicView, RULES } from './rules.ts';
+import { type PublicView, RULES, inTime } from './rules.ts';
 
 export type Random = () => number;
 
@@ -44,6 +44,8 @@ export interface GuardPlan {
 
 /** Called every time a sound is heard. */
 export function guardPlan(view: PublicView, habits: Habits, random: Random): GuardPlan {
+  // Nobody opens it any more: this click is bait, whoever is playing
+  if (!inTime(view.left, view.halfSaved)) return { at: null, read: 0 };
   const node = nodeAt(view.left, view.halfSaved);
   const seen = habits.stays[momentOf(view.clicks <= 1, view.halfSaved)];
   const read = belief(seen, node.hold);
@@ -75,22 +77,25 @@ export function thiefPlan(view: PublicView, habits: Habits, random: Random): Thi
   const node = nodeAt(view.left, view.halfSaved);
   const seen = habits.lights[momentOf(view.clicks <= 1, view.halfSaved)];
   const read = belief(seen, Math.min(1, sum(node.light)));
+  const tap = 0.09 + random() * 0.12;
+  if (!inTime(view.left, view.halfSaved)) return { hold: tap, again: Number.POSITIVE_INFINITY, read };
 
-  const need = view.halfSaved ? RULES.half : RULES.crack;
-  const canFake = view.left - need >= SOONEST * STEP;
   const afterHold = view.halfSaved ? 1 : nodeAt(view.left - RULES.half, true).value;
   const afterFake = nodeAt(view.left - 1, view.halfSaved).value;
   const gain = (1 - read) * afterHold - (read + (1 - read) * afterFake);
   const lean = trust(seen);
-  const goForIt = !canFake || random() < (1 - lean) * node.hold + lean * squash(gain / 0.12);
+  const goForIt = random() < (1 - lean) * node.hold + lean * squash(gain / 0.12);
 
-  const longest = view.left - need;
-  const steps = node.again.length > 0 ? SOONEST + pick(node.again, random) : SOONEST;
-  let again = Math.max(SOONEST * STEP, steps * STEP + (random() - 0.5) * 0.2);
+  // Later than this there is no time to open it. A blink of margin, because a hand is not a clock
+  const longest = view.left - (view.halfSaved ? RULES.half : RULES.crack) - 0.05;
+  const step = pick([...node.again, 1 - sum(node.again)], random);
+  let again = Number.POSITIVE_INFINITY;
+  if (step < node.again.length) again = Math.max(SOONEST * STEP, Math.min(longest, (SOONEST + step) * STEP + (random() - 0.5) * 0.2));
   // Someone who jumps at the click gets time to jump: no hand goes back before the light.
   if (read > 0.5 && habits.reactions.length > 0) again = Math.max(again, slowest(habits.reactions) + RULES.lamp + 0.1);
-  again = Math.min(longest, again);
-  return { hold: goForIt ? Number.POSITIVE_INFINITY : 0.09 + random() * 0.12, again, read };
+  // Posing until the end: one last click when the light did not come, in case the guard forgot the clock
+  if (again > longest) again = RULES.half + STEP + random() * 1.5;
+  return { hold: goForIt ? Number.POSITIVE_INFINITY : tap, again, read };
 }
 
 /** Before the first click: a breath, so that not every round starts the same. */

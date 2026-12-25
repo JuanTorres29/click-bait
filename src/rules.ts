@@ -39,6 +39,9 @@ export interface PublicView {
   flashed: boolean;
 }
 
+/** Can the safe still be opened with this much time left? After that a click can only be bait. */
+export const inTime = (left: number, halfSaved: boolean): boolean => left + 1e-9 >= (halfSaved ? RULES.half : RULES.crack);
+
 export const thiefWins = (o: Outcome): boolean => o === 'baited' || o === 'cleaned';
 
 export class Round {
