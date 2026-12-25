@@ -1,0 +1,5 @@
+# What belongs to one person's window, not to the project
+/shelf/
+/workspace.xml
+/usage.statistics.xml
+/tasks.xml

@@ -140,12 +140,15 @@ html[data-embed],
   line-height: 1;
 }
 
+/* The scripts write these two, and the two of the list below */
+/*noinspection CssUnusedSymbol*/
 .marks .bad {
   border-color: var(--red);
   background: var(--red);
   color: var(--cream);
 }
 
+/*noinspection CssUnusedSymbol*/
 .marks .good {
   border-color: var(--gold);
   background: var(--gold);
@@ -248,10 +251,12 @@ html[data-embed],
   font-weight: 700;
 }
 
+/*noinspection CssUnusedSymbol*/
 #wanted .now {
   background: var(--gold);
 }
 
+/*noinspection CssUnusedSymbol*/
 #wanted .none {
   justify-content: center;
   text-align: center;
@@ -342,7 +347,7 @@ html[data-embed],
 
 #odds-half {
   stroke: #566178;
-  stroke-width: 1.5px;
+  stroke-width: 0.07em;
   stroke-dasharray: 5 6;
 }
 
@@ -651,6 +656,7 @@ button:focus-visible {
 .bar div i {
   position: absolute;
   inset: 0 auto 0 0;
+  width: var(--yours);
   border-radius: 0.3em;
   background: #a92c1f;
 }
@@ -664,6 +670,7 @@ button:focus-visible {
   position: absolute;
   top: -0.2em;
   bottom: -0.2em;
+  left: var(--perfect);
   width: 0.22em;
   translate: -50% 0;
   background: var(--ink);

@@ -485,8 +485,11 @@ class Booth {
   }
 
   private bar(id: string, p: Percent, text: (n: number) => string): void {
-    el(id).hidden = p.seen === 0;
-    el(id).innerHTML = `<p><span>${text(p.yours)}</span><span>${this.words.perfect(p.perfect)}</span></p><div><i style="width:${p.yours}%"></i><b style="left:${p.perfect}%"></b></div>`;
+    const bar = el(id);
+    bar.hidden = p.seen === 0;
+    bar.style.setProperty('--yours', `${p.yours}%`);
+    bar.style.setProperty('--perfect', `${p.perfect}%`);
+    bar.innerHTML = `<p><span>${text(p.yours)}</span><span>${this.words.perfect(p.perfect)}</span></p><div><i></i><b></b></div>`;
   }
 }
 

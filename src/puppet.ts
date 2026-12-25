@@ -330,7 +330,10 @@ function head(c: Ctx, role: Role, pose: Pose, mood: Mood, look: Look): void {
     c.beginPath();
     if (mood === 'wide') c.arc(18, 19, 5, 0, Math.PI * 2);
     else if (mood === 'smug') c.arc(12, 9, 12, 0.25, 1.35);
-    else c.moveTo(12, 18), c.lineTo(24, 17);
+    else {
+      c.moveTo(12, 18);
+      c.lineTo(24, 17);
+    }
     c.stroke();
   } else if (role === 'statue') {
     // Curls, a laurel wreath and no pupils
