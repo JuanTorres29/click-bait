@@ -61,7 +61,7 @@ export class Stage {
   still = false;
   /** Names over each side of the picture. */
   tags: { guard: string; thief: string } | null = null;
-  /** The first screen has the list of the most wanted on the left, so the big word moves to the right. */
+  /** The first screen has the list of the most wanted on the left: the big word moves to the right, and leaves the picture on the wall in sight. */
   listed = false;
 
   private poster: Poster | null = null;
@@ -470,7 +470,7 @@ export class Stage {
     c.clip();
     if (!this.still) rays(c, cx, SHOUT_Y, 900 * k, this.after * 0.14, 'rgba(255,240,200,.055)');
     c.restore();
-    shout(c, this.words.outcome[r.outcome], cx, SHOUT_Y, 176, color, k, w * (1 - from) * 0.86, -0.045);
+    shout(c, this.words.outcome[r.outcome], cx, SHOUT_Y, from ? 150 : 176, color, k, w * (1 - from) * 0.86, -0.045);
   }
 
   private nameTags(side: (x: number) => number): void {
