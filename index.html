@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0E1116" />
+    <meta name="description" content="A one-button bluffing game for an event booth. One player cracks the safe, the other one only hears the click." />
+    <title>Click Bait</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230E1116'/%3E%3Ccircle cx='16' cy='16' r='11' fill='%23F0B23C'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%230E1116'/%3E%3Cpath d='M16 6v10' stroke='%23F7EFD9' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <main id="app" data-screen="title">
+      <canvas id="stage" aria-hidden="true"></canvas>
+
+      <header id="hud">
+        <div id="left"></div>
+        <p id="message" role="status"><strong id="message-main"></strong><span id="message-more"></span></p>
+        <div id="right"></div>
+      </header>
+
+      <aside id="wanted">
+        <h2 id="wanted-title"></h2>
+        <ol id="wanted-list"></ol>
+        <p id="crowd-note"></p>
+      </aside>
+
+      <h1 id="logo"><span>Click</span> <span>Bait</span></h1>
+
+      <section id="panel">
+        <p id="caption"></p>
+        <div id="menu">
+          <button id="solo" class="main" type="button"></button>
+          <button id="duel" type="button"></button>
+        </div>
+      </section>
+
+      <section id="brief">
+        <h2 id="brief-title"></h2>
+        <p id="brief-one"></p>
+        <p id="brief-two"></p>
+        <p id="brief-start"></p>
+      </section>
+
+      <div id="pad" aria-hidden="true"><span id="pad-label"></span></div>
+
+      <section id="final">
+        <p id="final-top"></p>
+        <h2 id="final-score"></h2>
+        <p id="final-place"></p>
+        <div id="report">
+          <p id="report-title"></p>
+          <h3 id="report-name"></h3>
+          <p id="report-tip"></p>
+          <div class="bar" id="bar-stay"></div>
+          <div class="bar" id="bar-light"></div>
+        </div>
+        <div id="final-menu">
+          <button id="again" class="main" type="button"></button>
+          <button id="home" type="button"></button>
+        </div>
+      </section>
+
+      <nav id="corner">
+        <button id="crowd" type="button"></button>
+        <button id="lang" type="button"></button>
+        <button id="mute" type="button"></button>
+      </nav>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
