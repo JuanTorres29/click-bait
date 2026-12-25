@@ -27,27 +27,43 @@ export interface Words {
   read: Record<Side, (percent: number) => string>;
   over: string;
   made: (alias: string) => string;
-  /** Place in tonight's board. */
-  place: (n: number) => string;
+  /** Place in tonight's board, and what was missing to be the first. */
+  place: (n: number, missing: string) => string;
+  /** Before the first round: the run to beat. */
+  beat: (score: string, alias: string) => string;
   /** Title of the board, and what it says with nobody on it. */
   wanted: string;
   nobody: string;
   house: string;
   me: string;
-  crowd: string;
   crowdNote: string;
-  forget: string;
+  /** For the crowd, while nobody plays. */
+  free: string;
+  /** The graph for the crowd. */
+  odds: { title: string; top: string; bottom: string; small: string };
+  /** The panel for the staff of the booth. */
+  setup: Record<
+    | 'title' | 'close' | 'crowd' | 'crowdHelp' | 'crowdAgain' | 'full' | 'fullHelp'
+    | 'poster' | 'posterOff' | 'posterHelp' | 'forget' | 'forgetHelp' | 'sure',
+    string
+  >;
   again: string;
   menu: string;
   reading: string;
-  noReading: string;
+  shooter: string;
   stay: (percent: number) => string;
   jump: (percent: number) => string;
   perfect: (percent: number) => string;
-  type: Record<Reading, { name: string; tip: string }>;
+  /** The habit, how to fix it here and what it looks like in a shooter. */
+  type: Record<Reading, { name: string; tip: string; game: string }>;
   player: (n: number) => string;
   duelHow: readonly [string, string];
   swap: string;
+  /** One round away from winning the duel. */
+  matchPoint: (who: string) => string;
+  decider: string;
+  /** A round went by and nobody touched the button. */
+  away: string;
   ready: (left: string, right: string) => string;
   /** What happened, said to both players. */
   plain: Record<Outcome, string>;
@@ -87,7 +103,7 @@ export const TEXT: Record<Lang, Words> = {
     key: { thief: 'Hold', guard: 'Light' },
     side: { thief: 'Thief', guard: 'Guard' },
     start: 'Press to start',
-    chances: (n) => (n === 1 ? 'Last chance' : `${n} chances left`),
+    chances: (n) => ['Out of chances', 'Last chance'][n] ?? `${n} chances left`,
     streak: (n) => `${n} in a row`,
     outcome: { busted: 'BUSTED!', baited: 'BAITED!', cleaned: 'CLEANED OUT!', late: "TIME'S UP!" },
     why: {
@@ -110,32 +126,71 @@ export const TEXT: Record<Lang, Words> = {
     },
     over: 'The night is over',
     made: (alias) => `${alias} got away with`,
-    place: (n) => `Number ${n} on tonight's most wanted list`,
+    place: (n, missing) => (n === 1 ? "Number one on tonight's most wanted list!" : `Number ${n} tonight. You were ${missing} short of the top`),
+    beat: (score, alias) => `To beat tonight: ${score} by ${alias}`,
     wanted: 'Most wanted tonight',
     nobody: 'Nobody yet. It could be you.',
     house: 'The house',
     me: 'You',
-    crowd: 'Crowd screen',
-    crowdNote: "The guard can't see this screen. Don't tell him!",
-    forget: "Clear tonight's board?",
+    crowdNote: "The guard can't see this screen. Don't tell!",
+    free: 'The seat is free. Who dares?',
+    odds: { title: 'Will the thief get away?', top: 'Gets away', bottom: 'Gets caught', small: 'If both play the perfect bluff from here' },
+    setup: {
+      title: 'Booth setup',
+      close: 'Done',
+      crowd: 'Open the crowd screen',
+      crowdHelp: 'For a second monitor. The crowd sees the thief in the dark, the odds and the board. No Wi-Fi needed.',
+      crowdAgain: 'The browser stopped the window. Allow it and press again.',
+      full: 'Full screen',
+      fullHelp: 'Key F does the same on both screens.',
+      poster: 'Hang your logo',
+      posterOff: 'Take the logo down',
+      posterHelp: 'It replaces the painting on the wall. You can also drop the file here. It never leaves this computer.',
+      forget: "Clear tonight's board",
+      forgetHelp: 'The board also starts fresh every day.',
+      sure: 'Sure? Press again',
+    },
     again: 'Play again',
     menu: 'Menu',
     reading: 'How the house read you',
-    noReading: 'One more round and I will have you figured out.',
+    shooter: 'In a shooter',
     stay: (p) => `After a click, hands still on the safe: ${p}%`,
     jump: (p) => `After a click, light on: ${p}%`,
     perfect: (p) => `Perfect bluff: ${p}%`,
     type: {
-      greedy: { name: 'Greedy hands', tip: 'You stay on the safe too often. Let go a bit more and the guard will start to doubt.' },
-      faker: { name: 'All bait, no heist', tip: 'You let go too often, so waiting beats you. Stay on the safe a bit more.' },
-      jumpy: { name: 'Trigger happy', tip: 'You jump at the click, so a fake beats you. Let some of them go by.' },
-      sleepy: { name: 'Heavy sleeper', tip: 'You wait too long, so holding beats you. Switch the light on a bit more.' },
-      poker: { name: 'Poker face', tip: 'Nothing to hold on to. You are as hard to read as the house.' },
-      unknown: { name: 'A mystery', tip: 'I need a few more rounds to read you.' },
+      greedy: {
+        name: 'Greedy hands',
+        tip: 'You stay on the safe too often. Let go a bit more and the guard will start to doubt.',
+        game: 'you always stick the defuse. Tap it, step off and make them peek.',
+      },
+      faker: {
+        name: 'All bait, no heist',
+        tip: 'You let go too often, so waiting beats you. Stay on the safe a bit more.',
+        game: 'they know your tap on the bomb is a fake. Stick one and steal the round.',
+      },
+      jumpy: {
+        name: 'Trigger happy',
+        tip: 'You jump at the click, so a fake beats you. Let some of them go by.',
+        game: 'you peek at the first tap on the bomb. Let it go and wait for the second.',
+      },
+      sleepy: {
+        name: 'Heavy sleeper',
+        tip: 'You wait too long, so holding beats you. Switch the light on a bit more.',
+        game: 'you hear the defuse and wait it out. Swing before it is too late.',
+      },
+      poker: {
+        name: 'Poker face',
+        tip: 'Nothing to hold on to. You are as hard to read as the house.',
+        game: 'nobody can tell if you will fake the defuse or stick it. Keep it that way.',
+      },
+      unknown: { name: 'A mystery', tip: 'I need a few more rounds to read you.', game: '' },
     },
     player: (n) => `Player ${n}`,
     duelHow: ['One holds to crack the safe and lets go to be a statue. The other one hears the click and has one light.', 'You swap every round and the first to three wins. Thief: hide your hand!'],
     swap: 'Swap!',
+    matchPoint: (who) => `Match point for ${who}`,
+    decider: 'Next one takes it all',
+    away: 'Still there?',
     ready: (left, right) => `Player 1: ${left}. Player 2: ${right}. Hold both to start`,
     plain: {
       busted: 'Caught with the hands on the safe.',
@@ -172,7 +227,7 @@ export const TEXT: Record<Lang, Words> = {
     key: { thief: 'Mantén', guard: 'Luz' },
     side: { thief: 'Ladrón', guard: 'Guardia' },
     start: 'Toca para empezar',
-    chances: (n) => (n === 1 ? 'Última oportunidad' : `Te quedan ${n}`),
+    chances: (n) => ['Sin más intentos', 'Última oportunidad'][n] ?? `Te quedan ${n}`,
     streak: (n) => `${n} seguidas`,
     outcome: { busted: '¡PILLADO!', baited: '¡CAYÓ!', cleaned: '¡SE LO LLEVÓ!', late: '¡TIEMPO!' },
     why: {
@@ -195,32 +250,71 @@ export const TEXT: Record<Lang, Words> = {
     },
     over: 'Se acabó la noche',
     made: (alias) => `${alias} se voló con`,
-    place: (n) => `Puesto ${n} entre los más buscados de hoy`,
+    place: (n, missing) => (n === 1 ? '¡Número uno entre los más buscados de hoy!' : `Puesto ${n} de hoy. Te faltaron ${missing} para ser el primero`),
+    beat: (score, alias) => `Para superar hoy: ${score} de ${alias}`,
     wanted: 'Los más buscados de hoy',
     nobody: 'Todavía nadie. Puedes ser tú.',
     house: 'La casa',
     me: 'Tú',
-    crowd: 'Pantalla del público',
     crowdNote: 'El guardia no ve esta pantalla. ¡No le digan!',
-    forget: '¿Borrar la lista de hoy?',
+    free: 'El puesto está libre. ¿Quién se anima?',
+    odds: { title: '¿Se sale con la suya?', top: 'Se escapa', bottom: 'Lo pillan', small: 'Si los dos juegan perfecto de aquí en adelante' },
+    setup: {
+      title: 'Montar el stand',
+      close: 'Listo',
+      crowd: 'Abrir la pantalla del público',
+      crowdHelp: 'Para un segundo monitor. El público ve al ladrón en la oscuridad, quién va ganando y la lista. Sin Wi-Fi.',
+      crowdAgain: 'El navegador frenó la ventana. Permítela y toca otra vez.',
+      full: 'Pantalla completa',
+      fullHelp: 'La tecla F hace lo mismo en las dos pantallas.',
+      poster: 'Colgar tu logo',
+      posterOff: 'Quitar el logo',
+      posterHelp: 'Reemplaza el cuadro de la pared. También puedes soltar el archivo aquí. No sale de este computador.',
+      forget: 'Borrar la lista de hoy',
+      forgetHelp: 'La lista también empieza de cero cada día.',
+      sure: '¿Seguro? Toca otra vez',
+    },
     again: 'Otra vez',
     menu: 'Menú',
     reading: 'Así te leyó la casa',
-    noReading: 'Una ronda más y te tengo medido.',
+    shooter: 'En un shooter',
     stay: (p) => `Tras un clic seguiste en la caja: ${p} %`,
     jump: (p) => `Tras un clic prendiste la luz: ${p} %`,
     perfect: (p) => `Lo perfecto: ${p} %`,
     type: {
-      greedy: { name: 'Manos golosas', tip: 'Te quedas en la caja más de la cuenta. Suelta un poco más y el guardia empezará a dudar.' },
-      faker: { name: 'Puro cuento', tip: 'Sueltas demasiado y con esperar te ganan. Quédate un poco más en la caja.' },
-      jumpy: { name: 'Dedo nervioso', tip: 'Saltas con cada clic y un engaño te gana. Deja pasar algunos.' },
-      sleepy: { name: 'Sueño pesado', tip: 'Esperas demasiado y con aguantar te ganan. Prende la luz un poco más.' },
-      poker: { name: 'Cara de póquer', tip: 'No hay de dónde agarrarte. Eres tan difícil de leer como la casa.' },
-      unknown: { name: 'Un misterio', tip: 'Me faltan unas rondas para leerte.' },
+      greedy: {
+        name: 'Manos golosas',
+        tip: 'Te quedas en la caja más de la cuenta. Suelta un poco más y el guardia empezará a dudar.',
+        game: 'siempre te quedas desactivando. Toca la bomba, suéltala y haz que se asomen.',
+      },
+      faker: {
+        name: 'Puro cuento',
+        tip: 'Sueltas demasiado y con esperar te ganan. Quédate un poco más en la caja.',
+        game: 'ya saben que tu toque a la bomba es mentira. Quédate una vez y róbate la ronda.',
+      },
+      jumpy: {
+        name: 'Dedo nervioso',
+        tip: 'Saltas con cada clic y un engaño te gana. Deja pasar algunos.',
+        game: 'te asomas al primer toque de la bomba. Déjalo pasar y espera el segundo.',
+      },
+      sleepy: {
+        name: 'Sueño pesado',
+        tip: 'Esperas demasiado y con aguantar te ganan. Prende la luz un poco más.',
+        game: 'oyes que desactivan y te quedas esperando. Sal antes de que sea tarde.',
+      },
+      poker: {
+        name: 'Cara de póquer',
+        tip: 'No hay de dónde agarrarte. Eres tan difícil de leer como la casa.',
+        game: 'nadie sabe si vas a amagar o a desactivar de verdad. Sigue así.',
+      },
+      unknown: { name: 'Un misterio', tip: 'Me faltan unas rondas para leerte.', game: '' },
     },
     player: (n) => `Jugador ${n}`,
     duelHow: ['Uno mantiene para abrir la caja y suelta para hacerse la estatua. El otro oye el clic y tiene una sola luz.', 'Cambian en cada ronda y gana el primero que llegue a tres. Ladrón: ¡esconde la mano!'],
     swap: '¡Cambio!',
+    matchPoint: (who) => `Punto de partido para ${who}`,
+    decider: 'El que gane esta, gana todo',
+    away: '¿Sigues ahí?',
     ready: (left, right) => `Jugador 1: ${left}. Jugador 2: ${right}. Mantengan los dos para empezar`,
     plain: {
       busted: 'Con las manos en la caja.',

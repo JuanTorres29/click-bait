@@ -242,7 +242,17 @@ export function hallLamp(c: Ctx, x: number, sway: number): void {
 
 const LAMPS = [SPOT.statues[0], SPOT.pedestal, 1110, SPOT.safe, SPOT.statues[1]];
 
-export function room(c: Ctx): void {
+/** A logo to hang on the wall instead of the painting. */
+export interface Poster {
+  image: CanvasImageSource;
+  width: number;
+  height: number;
+  /** Light ink on nothing: it needs a dark wall behind. */
+  dark: boolean;
+}
+
+/** `flip` says that the picture is mirrored, so that the logo can still be read. */
+export function room(c: Ctx, poster: Poster | null, flip: boolean): void {
   const { left, right } = ROOM;
   const w = right - left;
   box(c, left, CEILING, w, FLOOR - CEILING, COLOR.room);
@@ -270,7 +280,8 @@ export function room(c: Ctx): void {
   }
 
   for (const x of [SPOT.statues[0], SPOT.pedestal, SPOT.statues[1]]) niche(c, x);
-  painting(c, 1030, 226, 164, 176);
+  if (poster) logo(c, 1112, 312, poster, flip);
+  else painting(c, 1030, 226, 164, 176);
   plaque(c, 1112, 424);
 
   for (const x of LAMPS) spotlight(c, x);
@@ -323,10 +334,31 @@ function spotlight(c: Ctx, x: number): void {
   c.fill();
 }
 
-function painting(c: Ctx, x: number, y: number, w: number, h: number): void {
+function frame(c: Ctx, x: number, y: number, w: number, h: number): void {
   box(c, x - 8, y + 6, w + 24, h + 18, 'rgba(6,40,34,.35)', 4);
   box(c, x - 12, y - 12, w + 24, h + 24, '#B9801F', 3);
   box(c, x - 6, y - 6, w + 12, h + 12, COLOR.gold, 2);
+}
+
+/** Wide or tall, every logo gets about the same piece of wall. */
+function logo(c: Ctx, cx: number, cy: number, { image, width, height, dark }: Poster, flip: boolean): void {
+  const ratio = width / height;
+  const w = Math.min(236, Math.max(90, Math.sqrt(27000 * ratio)));
+  const h = Math.min(164, w / ratio);
+  const wide = h * ratio;
+  const pad = 13;
+  frame(c, cx - wide / 2 - pad, cy - h / 2 - pad, wide + 2 * pad, h + 2 * pad);
+  box(c, cx - wide / 2 - pad, cy - h / 2 - pad, wide + 2 * pad, h + 2 * pad, dark ? '#141A26' : '#FBF6E8');
+  c.save();
+  c.translate(cx, cy);
+  if (flip) c.scale(-1, 1);
+  c.imageSmoothingQuality = 'high';
+  c.drawImage(image, -wide / 2, -h / 2, wide, h);
+  c.restore();
+}
+
+function painting(c: Ctx, x: number, y: number, w: number, h: number): void {
+  frame(c, x, y, w, h);
   c.save();
   c.beginPath();
   c.rect(x, y, w, h);

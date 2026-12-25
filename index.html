@@ -21,8 +21,31 @@
       <aside id="wanted">
         <h2 id="wanted-title"></h2>
         <ol id="wanted-list"></ol>
-        <p id="crowd-note"></p>
       </aside>
+
+      <aside id="odds">
+        <h2><span id="odds-title"></span><b id="odds-number"></b></h2>
+        <div id="odds-graph">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="odds-ink" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">
+                <stop offset="0.5" stop-color="#F0B23C" />
+                <stop offset="0.5" stop-color="#4F7DB8" />
+              </linearGradient>
+            </defs>
+            <g id="odds-marks"></g>
+            <path id="odds-area" fill="url(#odds-ink)" />
+            <path id="odds-half" d="M0,50H100" />
+            <path id="odds-line" />
+          </svg>
+          <span id="odds-top"></span>
+          <span id="odds-bottom"></span>
+          <i id="odds-dot"></i>
+        </div>
+        <p id="odds-small"></p>
+      </aside>
+      <p id="crowd-note"></p>
+      <p id="crowd-caption"><span id="crowd-line"></span><b id="crowd-free"></b></p>
 
       <h1 id="logo"><span>Click</span> <span>Bait</span></h1>
 
@@ -51,6 +74,7 @@
           <p id="report-title"></p>
           <h3 id="report-name"></h3>
           <p id="report-tip"></p>
+          <p id="report-game"></p>
           <div class="bar" id="bar-stay"></div>
           <div class="bar" id="bar-light"></div>
         </div>
@@ -61,10 +85,22 @@
       </section>
 
       <nav id="corner">
-        <button id="crowd" type="button"></button>
+        <button id="setup-open" type="button"></button>
         <button id="lang" type="button"></button>
         <button id="mute" type="button"></button>
       </nav>
+
+      <dialog id="setup" aria-labelledby="setup-title">
+        <h2 id="setup-title"></h2>
+        <ul>
+          <li><button id="crowd" type="button"></button><span id="crowd-help"></span></li>
+          <li><button id="full" type="button"></button><span id="full-help"></span></li>
+          <li><button id="poster" type="button"></button><span id="poster-help"></span></li>
+          <li><button id="forget" type="button"></button><span id="forget-help"></span></li>
+        </ul>
+        <button id="setup-close" class="main" type="button"></button>
+        <input id="poster-file" type="file" accept="image/*" hidden />
+      </dialog>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

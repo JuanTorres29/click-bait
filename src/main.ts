@@ -2,12 +2,13 @@
 import './style.css';
 import { alias, pickAlias } from './alias.ts';
 import { Board, safeShelf } from './board.ts';
-import { CrowdLink, CrowdScreen, type Row, fillBoard } from './crowd.ts';
+import { CrowdLink, CrowdScreen, type Picture, type Row, fillBoard } from './crowd.ts';
 import { Demo } from './demo.ts';
 import { HouseGuard, HouseThief } from './house-player.ts';
 import { Input } from './input.ts';
 import { RULES, Round, type RoundEvent } from './rules.ts';
 import { Duel, type Percent, RUN, type Seat, Solo, percent, reading } from './session.ts';
+import { Setup } from './setup.ts';
 import { Sound } from './sound.ts';
 import { Stage } from './stage.ts';
 import { type Lang, TEXT, type Words, money } from './text.ts';
@@ -23,7 +24,7 @@ const write = (id: string, text: string) => {
 const flag = (name: string, on: boolean) => app.toggleAttribute(`data-${name}`, on);
 
 /** Seconds each screen stays when nobody touches anything. */
-const PAUSE = { demo: 2.8, brief: 1.5, swap: 2.6, reveal: 3.4, skip: 1.1, idle: 40, stillDown: 0.35 };
+const PAUSE = { demo: 2.8, brief: 1.5, swap: 2.6, reveal: 3.4, skip: 1.1, idle: 40, away: 12, stillDown: 0.35 };
 
 class Booth {
   private words: Words;
@@ -31,8 +32,10 @@ class Booth {
   private readonly sound = new Sound();
   private readonly input: Input;
   private readonly demo = new Demo();
-  private readonly board = new Board(safeShelf());
+  private readonly shelf = safeShelf();
+  private readonly board = new Board(this.shelf);
   private readonly crowd = new CrowdLink();
+  private readonly setup: Setup;
   /** Who is playing, and when that run was written on the board. */
   private alias = 0;
   private playedAt = 0;
@@ -43,6 +46,7 @@ class Booth {
   private age = 0;
   private solo: Solo | null = null;
   private duel: Duel | null = null;
+  private lastPoint: Seat = 0;
   private round = new Round();
   private house: HouseGuard | HouseThief | null = null;
   private heard = 0;
@@ -52,6 +56,8 @@ class Booth {
   /** The first round of each role waits for the player. */
   private readonly explained = new Set<string>();
   private waiting = false;
+  /** Seconds to wait for somebody before going back to the first screen. */
+  private patience: number = PAUSE.idle;
 
   constructor(lang: Lang) {
     this.words = TEXT[lang];
@@ -67,14 +73,16 @@ class Booth {
     press('duel', () => this.startDuel());
     press('again', () => (this.duel ? this.startDuel() : this.startSolo()));
     press('home', () => this.title());
-    press('crowd', () => this.crowd.show());
-    addEventListener('keydown', (e) => {
-      if (this.screen !== 'title') return;
-      if (e.code === 'KeyC') this.crowd.show();
-      if (e.code === 'KeyR' && e.shiftKey && confirm(this.words.forget)) {
+    this.setup = new Setup(this.words, this.shelf, {
+      crowd: () => this.crowd.show(),
+      clear: () => {
         this.board.clear();
         this.wanted();
-      }
+      },
+      poster: (poster, url) => {
+        this.stage.hang(poster);
+        this.crowd.poster = url;
+      },
     });
     press('mute', () => {
       this.sound.muted = !this.sound.muted;
@@ -93,6 +101,8 @@ class Booth {
     this.title();
     let last = performance.now();
     const frame = (now: number) => {
+      // Ask for the next frame first: whatever goes wrong in this one, the booth goes on
+      requestAnimationFrame(frame);
       const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
       last = now;
       this.input.poll();
@@ -100,7 +110,6 @@ class Booth {
       this.stage.draw(dt);
       this.tellCrowd();
       this.sound.update();
-      requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
   }
@@ -123,7 +132,7 @@ class Booth {
     write('duel', w.duel);
     write('again', w.again);
     write('home', w.menu);
-    write('crowd', w.crowd);
+    this.setup.say(w);
     write('lang', w.other);
     write('mute', this.sound.muted ? w.noSound : w.sound);
   }
@@ -182,7 +191,19 @@ class Booth {
       tags: this.names(),
       round: { t, holding, hidden, progress, events, outcome },
       board: this.rows(),
+      ...this.news(),
     });
+  }
+
+  /** What the crowd reads over and under the picture. The booth's own words talk to the player. */
+  private news(): Pick<Picture, 'left' | 'right' | 'message' | 'caption'> {
+    const w = this.words;
+    if (this.screen === 'title') return { left: '', right: '', message: ['', ''], caption: w.demo[this.demo.caption] };
+    const { outcome } = this.round;
+    let message: readonly [string, string] = [this.screen === 'brief' ? el('message-main').textContent : '', ''];
+    if (this.screen === 'over') message = [(this.duel ? '' : `${el('final-top').textContent} `) + el('final-score').textContent, el('final-place').textContent];
+    else if (outcome) message = [w.plain[outcome], this.duel ? w.point(w.player(this.lastPoint + 1)) : ''];
+    return { left: el('left').innerHTML, right: el('right').innerHTML, message, caption: '' };
   }
 
   /** Who is who, for the crowd. */
@@ -215,40 +236,48 @@ class Booth {
 
   /* ------------------------------------------------------------ before the round */
 
-  private brief(): void {
+  /** `away`: nobody touched the button in the last round, so ask before going on. */
+  private brief(away = false): void {
     const w = this.words;
     this.house = null;
     this.round = new Round();
+    this.patience = away ? PAUSE.away : PAUSE.idle;
+    let news = '';
     if (this.solo) {
       const role = this.solo.role;
       app.dataset.role = role;
       this.stage.mirror = false;
       this.stage.eyes = role;
       this.stage.tags = role === 'thief' ? { thief: w.me, guard: w.house } : { thief: w.house, guard: w.me };
-      this.waiting = !this.explained.has(role);
+      this.waiting = away || !this.explained.has(role);
       this.explained.add(role);
-      write('brief-title', w.you[role]);
+      write('brief-title', away ? w.away : w.you[role]);
       write('brief-one', w.how[role][0]);
       write('brief-two', w.how[role][1]);
       write('brief-start', this.waiting ? w.start : '');
       write('pad-label', w.key[role]);
+      const best = this.board.tonight()[0];
+      if (this.solo.played === 0 && best) news = w.beat(money(best.score, w.lang), alias(best.alias, w.lang));
     } else {
       const d = this.duel!;
       app.dataset.role = 'both';
       this.stage.mirror = d.thief === 0;
       this.stage.eyes = 'guard';
       this.stage.tags = { guard: `${w.player(d.guard + 1)} · ${w.side.guard}`, thief: `${w.player(d.thief + 1)} · ${w.side.thief}` };
-      this.waiting = d.played === 0;
-      write('brief-title', this.waiting ? w.duel : w.swap);
+      this.waiting = away || d.played === 0;
+      write('brief-title', away ? w.away : this.waiting ? w.duel : w.swap);
       write('brief-one', w.duelHow[0]);
       write('brief-two', w.duelHow[1]);
       const [left, right] = w.duelKeys(matchMedia('(pointer: coarse)').matches);
       write('brief-start', this.waiting ? w.ready(left, right) : '');
+      const close = ([0, 1] as const).filter((seat) => d.wins[seat] === d.goal - 1);
+      if (close.length === 2) news = w.decider;
+      else if (close.length === 1) news = w.matchPoint(w.player(close[0]! + 1));
     }
     this.sound.side = this.stage.mirror ? -0.35 : 0.35;
     this.watch(this.round);
     flag('short', !this.waiting);
-    write('message-main', '');
+    write('message-main', news);
     write('message-more', '');
     this.marks();
     this.show('brief');
@@ -277,7 +306,7 @@ class Booth {
       const { role, habits, played } = this.solo;
       this.house = role === 'thief' ? new HouseGuard(habits, Math.random) : new HouseThief(habits, Math.random);
       this.stage.tags = null;
-      if (played < 2) write('message-main', this.words.how[role][0]);
+      write('message-main', played < 2 ? this.words.how[role][0] : '');
     }
     this.heard = 0;
     this.nextBeat = 0.3;
@@ -324,7 +353,7 @@ class Booth {
         break;
       case 'brief':
         if (!this.waiting && this.age > (this.duel ? PAUSE.swap : PAUSE.brief)) this.play();
-        else if (this.waiting && this.age > PAUSE.idle) this.title();
+        else if (this.waiting && this.age > this.patience) this.leave();
         break;
       case 'round':
         this.keepHolding();
@@ -393,8 +422,8 @@ class Booth {
       write('message-main', w.why[role][outcome] + (prize > 0 ? ` +${money(prize, w.lang)}` : ''));
       write('message-more', read === undefined ? '' : w.read[role](Math.round(read * 100)));
     } else {
-      const who = this.duel!.record(outcome);
-      write('message-main', w.point(w.player(who + 1)));
+      this.lastPoint = this.duel!.record(outcome);
+      write('message-main', w.point(w.player(this.lastPoint + 1)));
       write('message-more', w.plain[outcome]);
     }
     this.marks();
@@ -402,15 +431,26 @@ class Booth {
   }
 
   private next(): void {
+    // Only the end of the clock: whoever had to touch the dial never did
+    const away = this.round.events.length === 1;
     if (this.solo?.over || this.duel?.winner != null) this.over();
-    else this.brief();
+    else this.brief(away);
+  }
+
+  /** Somebody walked away in the middle of a run: what they made still counts. */
+  private leave(): void {
+    this.save();
+    this.title();
+  }
+
+  private save(): void {
+    if (!this.solo || this.solo.score === 0) return;
+    this.playedAt = Date.now();
+    this.board.add({ alias: this.alias, score: this.solo.score, at: this.playedAt });
   }
 
   private over(): void {
-    if (this.solo && this.solo.score > 0) {
-      this.playedAt = Date.now();
-      this.board.add({ alias: this.alias, score: this.solo.score, at: this.playedAt });
-    }
+    this.save();
     this.sum();
     this.show('over');
     this.sound.play(true);
@@ -424,13 +464,15 @@ class Booth {
       const stay = percent(this.solo.stay);
       const light = percent(this.solo.light);
       const type = w.type[reading(stay, light)];
-      const place = this.board.tonight().findIndex((r) => r.at === this.playedAt) + 1;
-      if (place > 0) write('final-place', w.place(place));
+      const board = this.board.tonight();
+      const place = board.findIndex((r) => r.at === this.playedAt) + 1;
+      if (place > 0) write('final-place', w.place(place, money(board[0]!.score - this.solo.score, w.lang)));
       write('final-top', w.made(alias(this.alias, w.lang)));
       write('final-score', money(this.solo.score, w.lang));
       write('report-title', w.reading);
       write('report-name', type.name);
       write('report-tip', type.tip);
+      el('report-game').innerHTML = type.game && `<b>${w.shooter}:</b> ${type.game}`;
       this.bar('bar-stay', stay, w.stay);
       this.bar('bar-light', light, w.jump);
     } else {

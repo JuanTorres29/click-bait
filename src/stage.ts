@@ -3,7 +3,7 @@
  * code draws the player's screen, the attract mode and the crowd's screen.
  */
 import {
-  CEILING, COLOR, FLOOR, FONT, H, PLINTH, ROOM, SPOT, W,
+  CEILING, COLOR, FLOOR, FONT, H, PLINTH, type Poster, ROOM, SPOT, W,
   box, hall, hallLamp, moon, rays, room, safeFront, shell, shout, sky,
 } from './art.ts';
 import { GUARD, type Mood, type Pose, STATUES, THIEF, blend, drawPuppet } from './puppet.ts';
@@ -62,6 +62,7 @@ export class Stage {
   /** Names over each side of the picture. */
   tags: { guard: string; thief: string } | null = null;
 
+  private poster: Poster | null = null;
   private readonly c: Ctx;
   private readonly scratch = document.createElement('canvas');
   private readonly layers = new Map<string, HTMLCanvasElement>();
@@ -109,6 +110,12 @@ export class Stage {
     this.scale = (width / w) * dpr;
     this.canvas.width = Math.round(width * dpr);
     this.canvas.height = Math.round(height * dpr);
+    this.layers.clear();
+  }
+
+  /** Hang a logo in the golden frame, or give the painting back. */
+  hang(poster: Poster | null): void {
+    this.poster = poster;
     this.layers.clear();
   }
 
@@ -225,14 +232,14 @@ export class Stage {
     const left = Math.min(x, W - x - w) - 40;
     const right = Math.max(x + w, W - x) + 40;
     sky(l, y - 40, left, right);
-    // Low enough not to sit behind the words of a tall screen
-    moon(l, 1180, h > H * 1.3 ? y + h * 0.265 : 92, 46);
+    // Between the words and the marks, or below them on a tall screen
+    moon(l, x + w * 0.775, h > H * 1.3 ? y + h * 0.265 : 92, 46);
     hall(l, this.words.notice, this.mirror);
     shell(l, y + h + 60);
   }
 
   private paintRoom(l: Ctx, light: Light): void {
-    room(l);
+    room(l, this.poster, this.mirror);
     if (light === 'night') {
       l.globalCompositeOperation = 'multiply';
       l.fillStyle = '#3F7390';

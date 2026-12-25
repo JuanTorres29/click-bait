@@ -9,7 +9,7 @@ import { type PublicView, RULES } from './rules.ts';
 
 export type Random = () => number;
 
-const nodeAt = (left: number, halfSaved: boolean): Node => {
+export const nodeAt = (left: number, halfSaved: boolean): Node => {
   const nodes = halfSaved ? table.half : table.open;
   return nodes[Math.max(0, Math.min(nodes.length - 1, Math.floor(left / STEP + 1e-9)))]!;
 };

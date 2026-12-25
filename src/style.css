@@ -67,6 +67,9 @@ html[data-embed],
 #hud,
 #logo,
 #wanted,
+#odds,
+#crowd-note,
+#crowd-caption,
 #panel,
 #brief,
 #pad,
@@ -79,7 +82,8 @@ html[data-embed],
 }
 
 [data-screen='title'] :is(#logo, #wanted, #panel, #corner),
-[data-screen='crowd'] #wanted,
+[data-screen='crowd'] :is(#hud, #wanted, #odds, #crowd-note, #crowd-caption),
+[data-screen='crowd'][data-free] #logo,
 [data-screen='brief'] :is(#hud, #brief, #pad),
 [data-screen='round'] :is(#hud, #pad),
 [data-screen='reveal'] :is(#hud, #pad),
@@ -254,40 +258,190 @@ html[data-embed],
   text-wrap: balance;
 }
 
-#crowd-note {
+/* ------------------------------------------------------------ the crowd's screen */
+
+/* The picture on the left; the graph, the poster and the warning in a column on the right */
+[data-screen='crowd'] :is(#wanted, #odds, #crowd-note) {
+  right: 0;
+  width: 29cqw;
+}
+
+[data-screen='crowd'] :is(#hud, #logo, #crowd-caption) {
+  right: 29cqw;
+}
+
+[data-screen='crowd'] > #logo {
+  font-size: min(9.7cqw, 23cqh);
+}
+
+[data-screen='crowd'] > :is(#wanted, #odds, #crowd-note, #crowd-caption) {
+  font-size: min(1.72cqw, 3.3cqh);
+}
+
+#odds {
+  top: 0;
+  height: 45cqh;
+  display: flex;
+  flex-direction: column;
+  padding: 2.6cqh 1.4cqw 1.6cqh;
+  background: #161c28;
+}
+
+#odds h2 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4em;
+  min-height: 2.4em;
+  font: 400 1.1em/1.1 Shrikhand, serif;
+  text-wrap: balance;
+}
+
+#odds-title {
+  flex: 1;
+}
+
+#odds-number {
+  font-size: 1.95em;
+  font-weight: 400;
+  color: #7ea9e0;
+}
+
+#odds-number[data-for='thief'] {
+  color: var(--gold);
+}
+
+#odds-graph {
+  position: relative;
+  flex: 1;
+  margin: 0.7em 0 0.5em;
+  background: #0e1116;
+}
+
+#odds-graph svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#odds-graph path {
+  vector-effect: non-scaling-stroke;
+}
+
+#odds-area {
+  opacity: 0.42;
+}
+
+#odds-line {
+  fill: none;
+  stroke: var(--cream);
+  stroke-width: 0.16em;
+  stroke-linejoin: round;
+}
+
+#odds-half {
+  stroke: #566178;
+  stroke-width: 1.5px;
+  stroke-dasharray: 5 6;
+}
+
+#odds-marks path {
+  stroke: var(--gold);
+  stroke-width: 0.14em;
+  opacity: 0.55;
+}
+
+#odds-marks .clunk {
+  stroke: var(--green);
+}
+
+#odds-graph span {
+  position: absolute;
+  right: 0.5em;
+  font-size: 0.86em;
+  color: #c3c9d6;
+}
+
+#odds-top {
+  top: 0.2em;
+}
+
+#odds-bottom {
+  bottom: 0.25em;
+}
+
+#odds-dot {
+  position: absolute;
+  width: 0.8em;
+  height: 0.8em;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: var(--cream);
+}
+
+#odds-small {
+  font-size: 0.86em;
+  color: #a9b1c1;
+}
+
+[data-screen='crowd'] #wanted {
+  inset: 45cqh 0 0 auto;
+  padding: 2.4cqh 1.4cqw;
+  rotate: none;
+  box-shadow: none;
+}
+
+[data-screen='crowd'] #wanted::before {
   display: none;
 }
 
-/* On the second screen it takes the whole side */
-[data-screen='crowd'] #wanted {
-  inset: 0 0 0 auto;
-  width: 29cqw;
-  padding: 3.4cqh 1.6cqw;
-  rotate: none;
-  box-shadow: none;
-  font-size: min(1.78cqw, 3.5cqh);
-}
-
 [data-screen='crowd'] #wanted h2 {
-  font-size: 1.7em;
-  margin-block: 0.6em 0.6em;
+  margin: 0 0 0.4em;
+  font-size: 1.4em;
 }
 
 [data-screen='crowd'] #wanted li {
-  padding-block: 0.34em 0.42em;
+  padding-block: 0.16em 0.24em;
 }
 
-[data-screen='crowd'] #crowd-note {
-  display: block;
-  position: absolute;
-  inset: auto 1.6cqw 3cqh;
-  padding: 0.7em;
+#crowd-note {
+  bottom: 0;
+  padding: 0.55em 1.4cqw 0.65em;
   background: #a92c1f;
   color: var(--cream);
   font-weight: 700;
-  font-size: 1.12em;
   text-align: center;
   text-wrap: balance;
+}
+
+#crowd-caption {
+  left: 0;
+  bottom: 2.2cqh;
+  text-align: center;
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+[data-screen='crowd'] > #crowd-caption {
+  font-size: min(2.2cqw, 4.2cqh);
+}
+
+#crowd-line {
+  padding: 0.22em 0.8em 0.28em;
+  border-radius: 0.3em;
+  background: var(--ink);
+}
+
+#crowd-free {
+  display: block;
+  margin-top: 0.3em;
+  font: 400 1.05em/1.1 Shrikhand, serif;
+  color: var(--gold);
+}
+
+[data-screen='crowd']:not([data-free]) #crowd-caption {
+  visibility: hidden;
 }
 
 /* ------------------------------------------------------------ the bottom of the screen */
@@ -454,9 +608,19 @@ button:focus-visible {
   font: 400 1.6em/1.15 Shrikhand, serif;
 }
 
-#report-tip {
+#report-tip,
+#report-game {
   font-size: 1.05em;
   text-wrap: balance;
+}
+
+#report-game {
+  margin-top: 0.25em;
+  color: var(--blue);
+}
+
+#report-game:empty {
+  display: none;
 }
 
 .bar {
@@ -532,16 +696,66 @@ button:focus-visible {
   display: none;
 }
 
-/* No second window inside another page, nor on a phone, nor on top of the results */
-[data-framed] #crowd,
-[data-screen='over'] #crowd {
+/* Nothing to set up inside another page, on a phone or on top of the results */
+[data-framed] #setup-open,
+[data-screen='over'] #setup-open {
   display: none;
 }
 
-@media (pointer: coarse) {
-  #crowd {
+@media (pointer: coarse) and (max-width: 700px) {
+  #setup-open {
     display: none;
   }
+}
+
+/* ------------------------------------------------------------ for the staff */
+
+#setup {
+  margin: auto;
+  width: min(92vw, 38em);
+  padding: 1em 1.5em 1.3em;
+  border: 0.18em solid var(--ink);
+  border-radius: 0.7em;
+  background: var(--cream);
+  color: var(--ink);
+  font-size: max(16px, min(1.75vw, 3.1vh));
+  text-align: center;
+}
+
+#setup::backdrop {
+  background: rgb(8 11 17 / 0.72);
+}
+
+#setup h2 {
+  font: 400 1.9em/1.1 Shrikhand, serif;
+  color: #a92c1f;
+}
+
+#setup ul {
+  margin: 0.7em 0 1.1em;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+#setup li {
+  display: grid;
+  grid-template-columns: 13.5em 1fr;
+  align-items: center;
+  gap: 1em;
+  padding: 0.55em 0;
+  border-top: 0.1em solid #ddd0b0;
+}
+
+#setup li button {
+  padding-inline: 0.6em;
+  font-size: 1.05em;
+}
+
+#setup li span {
+  font-weight: 600;
+  line-height: 1.18;
+  text-wrap: pretty;
 }
 
 [data-duel] #report {
@@ -644,6 +858,50 @@ button:focus-visible {
     bottom: 0.7em;
     translate: -50% 0;
     width: max-content;
+  }
+}
+
+/* A second screen that stands up: the picture above and everything else below */
+@container app (max-aspect-ratio: 1 / 1) {
+  [data-screen='crowd'] > :is(#wanted, #odds, #crowd-note, #crowd-caption, #hud, #logo) {
+    left: 0;
+    right: 0;
+    width: auto;
+    font-size: min(3.8cqw, 2.2cqh);
+  }
+
+  [data-screen='crowd'] > #hud {
+    grid-template-columns: minmax(6em, 1fr) auto minmax(6em, 1fr);
+    font-size: min(3.2cqw, 1.9cqh);
+  }
+
+  [data-screen='crowd'] #message {
+    grid-area: auto;
+    margin-top: 0;
+  }
+
+  [data-screen='crowd'] > #logo {
+    top: 0.8cqh;
+    font-size: min(13.5cqw, 9cqh);
+  }
+
+  [data-screen='crowd'] #logo span {
+    display: inline;
+  }
+
+  [data-screen='crowd'] > #odds {
+    top: 46cqh;
+    height: 25cqh;
+    padding: 1.3cqh 4cqw 1cqh;
+  }
+
+  [data-screen='crowd'] > #wanted {
+    top: 71cqh;
+    padding: 1.4cqh 4cqw;
+  }
+
+  [data-screen='crowd'] > #crowd-caption {
+    bottom: 55cqh;
   }
 }
 
