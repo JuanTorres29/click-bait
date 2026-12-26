@@ -31,7 +31,7 @@ export class Setup {
     el('setup-open').addEventListener('click', () => this.show());
     el('setup-close').addEventListener('click', () => this.box.close());
     el('crowd').addEventListener('click', () => void this.crowd());
-    el('full').addEventListener('click', () => this.full());
+    el('full').addEventListener('click', () => void this.full());
     el('poster').addEventListener('click', () => this.logo());
     el('forget').addEventListener('click', () => this.forget());
     this.file.addEventListener('change', () => {
@@ -46,11 +46,17 @@ export class Setup {
       const file = e.dataTransfer?.files[0];
       if (file) void this.take(file);
     });
+    // During a round F is one more button of the game, which has already taken it
     addEventListener('keydown', (e) => {
-      if (e.code === 'KeyF' && !e.repeat && !e.ctrlKey && !e.metaKey) this.full();
+      if (e.code === 'KeyF' && !e.defaultPrevented && !e.repeat && !e.ctrlKey && !e.metaKey && !document.fullscreenElement) void this.full();
     });
     this.awake();
     void this.put(savedPoster(shelf));
+  }
+
+  /** Whether the panel is on the screen. */
+  get open(): boolean {
+    return this.box.open;
   }
 
   say(words: Words): void {
@@ -85,9 +91,15 @@ export class Setup {
     else this.box.close();
   }
 
-  private full(): void {
-    if (document.fullscreenElement) void document.exitFullscreen();
-    else void document.documentElement.requestFullscreen?.().catch(() => {});
+  /** Leaving takes a long press of Esc where the browser can ask for it, so no visitor does it by accident. */
+  private async full(): Promise<void> {
+    try {
+      if (document.fullscreenElement) return await document.exitFullscreen();
+      await document.documentElement.requestFullscreen();
+      await (navigator as { keyboard?: { lock(keys: string[]): Promise<void> } }).keyboard?.lock(['Escape']);
+    } catch {
+      // A phone or somebody else's page may not allow it
+    }
   }
 
   private logo(): void {

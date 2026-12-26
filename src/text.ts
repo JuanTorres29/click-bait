@@ -9,6 +9,8 @@ export interface Words {
   tagline: string;
   solo: string;
   duel: string;
+  /** What is written on the space bar. */
+  space: string;
   /** Captions of the attract mode, in the order they are needed. */
   demo: { hold: string; statue: string; hears: string; light: string };
   /** The sign in the hallway: why the guard has one light only. */
@@ -88,6 +90,7 @@ export const TEXT: Record<Lang, Words> = {
     tagline: 'One button. One bluff. Ten seconds.',
     solo: 'Play solo',
     duel: 'Two players',
+    space: 'Space',
     demo: {
       hold: 'The thief holds the button to crack the safe',
       statue: 'and lets go to pose as a statue.',
@@ -145,7 +148,7 @@ export const TEXT: Record<Lang, Words> = {
       crowdHelp: 'For a second monitor. The crowd sees the thief in the dark, the odds and the board. No Wi-Fi needed.',
       crowdAgain: 'The browser stopped the window. Allow it and press again.',
       full: 'Full screen',
-      fullHelp: 'Key F does the same on both screens.',
+      fullHelp: 'Key F does the same on both screens. To leave, hold Esc.',
       poster: 'Hang your logo',
       posterOff: 'Take the logo down',
       posterHelp: 'It replaces the painting on the wall. You can also drop the file here. It never leaves this computer.',
@@ -213,6 +216,7 @@ export const TEXT: Record<Lang, Words> = {
     tagline: 'Un botón. Un engaño. Diez segundos.',
     solo: 'Jugar solo',
     duel: 'Dos jugadores',
+    space: 'Espacio',
     demo: {
       hold: 'El ladrón mantiene el botón para abrir la caja',
       statue: 'y lo suelta para hacerse la estatua.',
@@ -270,7 +274,7 @@ export const TEXT: Record<Lang, Words> = {
       crowdHelp: 'Para un segundo monitor. El público ve al ladrón en la oscuridad, quién va ganando y la lista. Sin Wi-Fi.',
       crowdAgain: 'El navegador frenó la ventana. Permítela y toca otra vez.',
       full: 'Pantalla completa',
-      fullHelp: 'La tecla F hace lo mismo en las dos pantallas.',
+      fullHelp: 'La tecla F hace lo mismo en las dos pantallas. Para salir, mantén Esc.',
       poster: 'Colgar tu logo',
       posterOff: 'Quitar el logo',
       posterHelp: 'Reemplaza el cuadro de la pared. También puedes soltar el archivo aquí. No sale de este computador.',

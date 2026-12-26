@@ -25,6 +25,8 @@ const flag = (name: string, on: boolean) => app.toggleAttribute(`data-${name}`, 
 
 /** Seconds each screen stays when nobody touches anything. */
 const PAUSE = { demo: 2.8, brief: 1.5, swap: 2.6, reveal: 3.4, skip: 1.1, idle: 40, away: 12, stillDown: 0.35 };
+/** Seconds that a press takes to count in a menu: for a second player to join in, for the results to be read. */
+const WAIT = { friend: 0.3, results: 2, together: 3 };
 
 class Booth {
   private words: Words;
@@ -58,6 +60,8 @@ class Booth {
   private waiting = false;
   /** Seconds to wait for somebody before going back to the first screen. */
   private patience: number = PAUSE.idle;
+  /** Seconds since somebody pressed the button on the first screen. */
+  private knock: number | null = null;
 
   constructor(lang: Lang) {
     this.words = TEXT[lang];
@@ -65,13 +69,15 @@ class Booth {
     this.stage.still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.input = new Input(app, { down: (seat) => this.down(seat), up: (seat) => this.up(seat) });
     const press = (id: string, run: () => void) =>
-      el(id).addEventListener('click', () => {
+      el(id).addEventListener('click', (e) => {
         this.sound.wake();
+        // After a click with the mouse, the next press of the space bar is for the game again
+        if (e.detail > 0) el(id).blur();
         run();
       });
     press('solo', () => this.startSolo());
     press('duel', () => this.startDuel());
-    press('again', () => (this.duel ? this.startDuel() : this.startSolo()));
+    press('again', () => this.again());
     press('home', () => this.title());
     this.setup = new Setup(this.words, this.shelf, {
       crowd: () => this.crowd.show(),
@@ -105,6 +111,7 @@ class Booth {
       requestAnimationFrame(frame);
       const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
       last = now;
+      this.input.active = !this.setup.open;
       this.input.poll();
       this.step(dt);
       this.stage.draw(dt);
@@ -128,9 +135,12 @@ class Booth {
   private label(): void {
     const w = this.words;
     document.documentElement.lang = w.lang;
-    write('solo', w.solo);
-    write('duel', w.duel);
-    write('again', w.again);
+    write('solo-name', w.solo);
+    write('solo-key', w.space);
+    write('duel-name', w.duel);
+    write('duel-key', 'A + L');
+    write('again-name', w.again);
+    write('again-key', w.space);
     write('home', w.menu);
     this.setup.say(w);
     write('lang', w.other);
@@ -142,7 +152,7 @@ class Booth {
     this.age = 0;
     app.dataset.screen = screen;
     const menu = screen === 'title' || screen === 'over';
-    this.input.active = !menu;
+    this.input.menu = menu;
     if (menu) this.input.clear();
     this.stage.ruler = screen !== 'title';
     this.stage.listed = screen === 'title';
@@ -154,6 +164,8 @@ class Booth {
   private title(): void {
     this.solo = null;
     this.duel = null;
+    this.knock = null;
+    this.input.players = 2;
     flag('duel', false);
     this.stage.mirror = false;
     this.stage.tags = null;
@@ -214,12 +226,28 @@ class Booth {
     return app.dataset.role === 'thief' ? { thief: you, guard: this.words.house } : { thief: this.words.house, guard: you };
   }
 
+  /** The button on the first screen: one of them starts a run alone, and both at once, a duel. */
+  private enter(waited: number): void {
+    if (this.bothDown) this.startDuel();
+    else if (waited > WAIT.friend) this.startSolo();
+  }
+
+  private get bothDown(): boolean {
+    return this.input.isDown(0) && this.input.isDown(1);
+  }
+
+  private again(): void {
+    if (this.duel) this.startDuel();
+    else this.startSolo();
+  }
+
   private startSolo(): void {
     this.duel = null;
     this.solo = new Solo();
     this.alias = pickAlias(this.board.tonight().map((r) => r.alias));
     this.playedAt = 0;
     this.explained.clear();
+    this.input.clear();
     this.input.players = 1;
     flag('duel', false);
     this.brief();
@@ -320,8 +348,12 @@ class Booth {
   private down(seat: Seat): void {
     this.sound.wake();
     flag('down', true);
-    if (this.screen === 'brief' && this.waiting) {
-      if (!this.duel || (this.input.isDown(0) && this.input.isDown(1))) this.play();
+    if (this.screen === 'title') {
+      this.knock ??= 0;
+    } else if (this.screen === 'over') {
+      if (this.age > WAIT.results) this.again();
+    } else if (this.screen === 'brief' && this.waiting) {
+      if (!this.duel || this.bothDown) this.play();
     } else if (this.screen === 'round') {
       if (this.isThief(seat)) this.round.press();
       else if (this.age > 0.2) this.round.flash();
@@ -351,9 +383,12 @@ class Booth {
     switch (this.screen) {
       case 'title':
         this.attract(dt);
+        if (this.knock !== null) this.enter((this.knock += dt));
         break;
       case 'brief':
         if (!this.waiting && this.age > (this.duel ? PAUSE.swap : PAUSE.brief)) this.play();
+        // Two friends who came in with both buttons down and never let go
+        else if (this.duel && this.bothDown && this.age > WAIT.together) this.play();
         else if (this.waiting && this.age > this.patience) this.leave();
         break;
       case 'round':

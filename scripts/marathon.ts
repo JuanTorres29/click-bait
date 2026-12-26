@@ -22,7 +22,7 @@ await booth.click('#setup-open');
 const [crowd] = await Promise.all([context.waitForEvent('page'), booth.click('#crowd')]);
 await crowd.waitForSelector('#app[data-screen=crowd]', { state: 'attached' });
 
-/** The visitors: they hold, tap, forget to let go, walk away in the middle and leave the results on. */
+/** The visitors: they come in with the button or with the mouse, hold, tap, forget to let go, walk away in the middle and leave the results on. */
 await booth.evaluate(() => {
   const app = document.getElementById('app')!;
   const press = (type: 'keydown' | 'keyup', code: string) => dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }));
@@ -46,10 +46,12 @@ await booth.evaluate(() => {
     if (now < next || now < gone) return;
     next = now + 60 + Math.random() ** 2 * 2200;
     if (Math.random() < 0.004) gone = now + 70_000;
-    if (screen === 'title') click(Math.random() < 0.75 ? 'solo' : 'duel');
-    else if (screen === 'over') click(Math.random() < 0.6 ? 'again' : 'home');
+    const withMouse = Math.random() < 0.5;
+    if (screen === 'title' && withMouse) click(Math.random() < 0.75 ? 'solo' : 'duel');
+    else if (screen === 'over' && withMouse) click(Math.random() < 0.6 ? 'again' : 'home');
     else {
-      const keys = app.hasAttribute('data-duel') ? ['KeyA', 'KeyL'] : ['Space'];
+      const two = app.hasAttribute('data-duel') || (screen === 'title' && Math.random() < 0.4);
+      const keys = two ? ['KeyA', 'KeyL'] : ['Space'];
       const code = keys[Math.floor(Math.random() * keys.length)]!;
       press(down.has(code) ? 'keyup' : 'keydown', code);
       if (!down.delete(code)) down.add(code);

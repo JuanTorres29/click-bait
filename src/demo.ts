@@ -21,7 +21,7 @@ const SCRIPTS: readonly Script[] = [
   },
   {
     moves: [[0.9, 'hold'], [1.05, 'let go'], [2.7, 'hold']],
-    captions: [[0, 'hears'], [1.6, 'statue'], [2.9, 'hold'], [4.9, 'light']],
+    captions: [[0, 'hears'], [1.6, 'statue'], [2.7, 'hold'], [4.9, 'light']],
   },
 ];
 

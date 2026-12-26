@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ALIASES, alias, pickAlias } from '../src/alias.ts';
-import { Board, type Shelf } from '../src/board.ts';
+import { Board, type Shelf, safeShelf } from '../src/board.ts';
 import { Demo } from '../src/demo.ts';
 import { Round } from '../src/rules.ts';
 import { Duel, RUN, Solo, lights, percent, reading, stays } from '../src/session.ts';
@@ -112,6 +112,20 @@ describe('the attract mode', () => {
     });
     expect(ends).toEqual(['baited', 'busted', 'cleaned']);
   });
+
+  it('says what is on the screen while it happens', () => {
+    const demo = new Demo();
+    for (const _ of [0, 1, 2]) {
+      demo.start();
+      while (!demo.round.outcome) {
+        demo.advance(1 / 60);
+        const { holding, t } = demo.round;
+        if (demo.caption === 'statue') expect(holding, `statue at ${t}`).toBe(false);
+        if (demo.caption === 'hold' && t > 1) expect(holding, `hold at ${t}`).toBe(true);
+      }
+      expect(demo.caption).toBe('light');
+    }
+  });
 });
 
 describe('the board', () => {
@@ -142,6 +156,43 @@ describe('the board', () => {
     expect(new Board(shelf({ 'click-bait-board': '{oops' })).tonight()).toEqual([]);
     expect(new Board(shelf({ 'click-bait-board': '[1, null, {"alias":"x"}]' })).tonight()).toEqual([]);
   });
+
+  it('can be wiped by the staff, also for the next reload', () => {
+    const store = {};
+    const board = new Board(shelf(store));
+    board.add({ alias: 1, score: 3000, at: Date.now() });
+    board.clear();
+    expect(board.tonight()).toEqual([]);
+    expect(new Board(shelf(store)).tonight()).toEqual([]);
+  });
+
+  describe('in a browser that refuses to store things', () => {
+    const refuse = () => {
+      throw new Error('SecurityError');
+    };
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('lives in memory', () => {
+      vi.stubGlobal('window', Object.defineProperty({}, 'localStorage', { get: refuse }));
+      const memory = safeShelf();
+      new Board(memory).add({ alias: 4, score: 2000, at: Date.now() });
+      expect(new Board(memory).tonight().map((r) => r.alias)).toEqual([4]);
+    });
+
+    it('goes on with the queue when the disk is full', () => {
+      const board = new Board({ getItem: () => null, setItem: refuse });
+      expect(board.add({ alias: 4, score: 2000, at: Date.now() })).toBe(1);
+    });
+
+    it('uses the storage of the browser when there is one, and leaves no trace of the test', () => {
+      const store = new Map<string, string>();
+      vi.stubGlobal('window', { localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v), removeItem: (k: string) => store.delete(k) } });
+      const real = safeShelf();
+      expect(store.size).toBe(0);
+      new Board(real).add({ alias: 4, score: 2000, at: Date.now() });
+      expect(store.size).toBe(1);
+    });
+  });
 });
 
 describe('aliases', () => {
@@ -153,5 +204,9 @@ describe('aliases', () => {
     let k = 0;
     const rolls = [0, 0, 0.5];
     expect(taken).not.toContain(pickAlias(taken, () => rolls[k++ % rolls.length]!));
+  });
+
+  it('gives a repeated one before leaving somebody without a name', () => {
+    expect(pickAlias([0], () => 0)).toBe(0);
   });
 });

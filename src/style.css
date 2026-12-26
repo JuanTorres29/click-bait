@@ -504,6 +504,24 @@ button:hover {
   filter: brightness(1.07);
 }
 
+/* The key that does the same. A touch screen has none */
+button kbd {
+  display: inline-block;
+  margin-left: 0.35em;
+  padding: 0.08em 0.5em 0.14em;
+  font: 600 0.72em/1.1 'Barlow Condensed', sans-serif;
+  vertical-align: 0.1em;
+  border: 0.12em solid currentColor;
+  border-radius: 0.3em;
+  opacity: 0.72;
+}
+
+@media (pointer: coarse) {
+  button kbd {
+    display: none;
+  }
+}
+
 button:active {
   translate: 0 0.16em;
   box-shadow: 0 0.04em 0 #000;
@@ -629,6 +647,9 @@ button:focus-visible {
 }
 
 .bar {
+  /* The two are filled in when the run ends */
+  --yours: 0%;
+  --perfect: 0%;
   margin-top: 0.6em;
   text-align: left;
 }
