@@ -6,13 +6,15 @@ The thief holds the button to crack a safe and lets go to pose as a statue. Ever
 
 So a click may be the heist, or it may be bait.
 
+**[Play it in the browser](https://juantorres29.github.io/click-bait/)** or [watch it in under three minutes](https://www.youtube.com/watch?v=6HJpYg43KgY).
+
 | The guard's screen | The crowd's screen, in the same second |
 | --- | --- |
 | ![A guard in a lit hallway next to a gallery in complete darkness with the word CLICK over it](docs/guard.png) | ![The same moment for the crowd: the thief is already posing as a statue, and a graph gives him a 50% chance of getting away](docs/crowd.png) |
 
 ## Play it
 
-**[Play it in the browser](https://juantorres29.github.io/click-bait/)**, with the sound on. The space bar starts a run.
+[In the browser](https://juantorres29.github.io/click-bait/), with the sound on. The space bar starts a run.
 
 The whole game is one file of 170 KB. Saved to a disk or a USB stick, it opens with a double click, with no server, no network and nothing to install.
 
