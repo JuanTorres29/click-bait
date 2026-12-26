@@ -12,7 +12,9 @@ So a click may be the heist, or it may be bait.
 
 ## Play it
 
-The whole game is one file of 170 KB. It opens with a double click, from a USB stick, with no server, no network and nothing to install.
+**[Play it in the browser](https://juantorres29.github.io/click-bait/)**, with the sound on. The space bar starts a run.
+
+The whole game is one file of 170 KB. Saved to a disk or a USB stick, it opens with a double click, with no server, no network and nothing to install.
 
 | | |
 | --- | --- |
